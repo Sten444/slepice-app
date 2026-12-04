@@ -574,8 +574,8 @@ body.night .walker { display: none; }  /* v noci spí v kurníku */
 }
 
 /* ===== KURNÍK ===== */
-.coop { display: flex; align-items: center; gap: 12px; }
-.coop-pic { width: 92px; flex-shrink: 0; }
+.coop { display: flex; align-items: center; gap: 10px; }
+.coop-pic { width: 150px; flex-shrink: 0; margin-left: -4px; }
 .coop-pic svg { width: 100%; display: block; overflow: visible; }
 .coop-info { flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .coop-status b { display: block; font-size: 17px; }
@@ -608,6 +608,30 @@ body.night .walker { display: none; }  /* v noci spí v kurníku */
 .is-closed .coop-window { fill: #ffd166; }   /* uvnitř svítí, holky spí */
 .is-closed .coop-zzz text { animation: zzz 2.4s ease-in-out infinite; }
 .is-closed .coop-zzz text:nth-child(2) { animation-delay: 0.6s; }
+
+/* holky ve výběhu: při otevření vyběhnou jedna po druhé, při zavření zmizí */
+.yard-hen, .yard-grain { transition: opacity 0.5s calc(var(--i, 0) * 0.15s); }
+.is-closed .yard-hen, .is-closed .yard-grain { opacity: 0; transition-delay: 0s; }
+.hen-peck, .hen-walk { transform-box: fill-box; transform-origin: 50% 100%; }
+.is-open .hen-peck { animation: hen-peck 2.6s ease-in-out var(--d) infinite; }
+.is-open .hen-walk { animation: hen-walk 7s ease-in-out var(--d) infinite; }
+@keyframes hen-peck {          /* předkloní se a dvakrát klovne do trávy */
+  0%, 45%, 100% { transform: rotate(0); }
+  55% { transform: rotate(-28deg); }
+  62% { transform: rotate(-18deg); }
+  69% { transform: rotate(-30deg); }
+  78% { transform: rotate(0); }
+}
+@keyframes hen-walk {          /* popojde, otočí se a jde zpátky */
+  0%   { transform: translateX(0) scaleX(1); }
+  40%  { transform: translateX(-14px) scaleX(1); }
+  48%  { transform: translateX(-14px) scaleX(-1); }
+  88%  { transform: translateX(0) scaleX(-1); }
+  96%, 100% { transform: translateX(0) scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hen-peck, .hen-walk { animation: none !important; }
+}
 
 .week-label { display: flex; justify-content: space-between; }
 .week-label b { color: var(--grass); font-size: 15px; }

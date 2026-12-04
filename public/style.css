@@ -1,3 +1,21 @@
+/* ===== PÍSMO: Baloo 2 (kulaté, veselé a s celou češtinou) =====
+   Je rozdělené na dva soubory: základní písmena a písmena s háčky a čárkami.
+   unicode-range říká, který soubor obsahuje která písmena. */
+@font-face {
+  font-family: "Baloo 2";
+  src: url("fonts/baloo2-latin.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Baloo 2";
+  src: url("fonts/baloo2-latin-ext.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 /* ===== BARVY: farmářská paleta =====
    Proměnné (--neco) nastavíme jednou a pak je používáme všude.
    Když budeš chtít změnit barvu, stačí ji přepsat tady. */
@@ -42,7 +60,7 @@ button {
 }
 
 body {
-  font-family: "Fredoka", "Trebuchet MS", "Segoe UI", sans-serif;
+  font-family: "Baloo 2", "Trebuchet MS", "Segoe UI", sans-serif;
   color: var(--wood);
   background: var(--sky-bottom);
   /* 100dvh = skutečně viditelná výška displeje. Staré 100vh počítá
@@ -823,3 +841,77 @@ body.night .walker { display: none; }  /* v noci spí v kurníku */
 .place-results button { width: 100%; text-align: left; }
 .place-results small { display: inline; margin: 0 0 0 6px; font-weight: 400; }
 #settings-done { margin-top: 14px; }
+
+/* ===== ČTYŘI ZÁLOŽKY (když je zapnutý prodej): ikona nad textem ===== */
+.tab[hidden] { display: none; }
+.tabs.four { grid-template-columns: repeat(4, 1fr); gap: 2px; border-radius: 22px; }
+.tabs.four .tab { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 5px 2px 4px; font-size: 13px; line-height: 1.2; border-radius: 16px; }
+.tabs.four .tab .ico { width: 22px; height: 22px; }
+
+/* ===== PRODEJ ===== */
+.tile.is-debt .stat-number, .is-debt { color: var(--barn-red); }
+.sale-form { display: flex; flex-direction: column; gap: 6px; }
+.field-label { font-weight: 600; margin-top: 6px; }
+.text-input {
+  width: 100%;
+  font-family: inherit;
+  font-size: 16px;
+  padding: 9px 12px;
+  border: 3px solid var(--wood);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--wood);
+}
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips:empty { display: none; }
+.chips button, .btn-pay {
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--wood);
+  background: var(--cream);
+  border: 2px solid var(--wood);
+  border-radius: 999px;
+  padding: 4px 14px;
+  min-height: 36px;
+  cursor: pointer;
+}
+.stepper { display: grid; grid-template-columns: 52px 1fr 52px; gap: 6px; }
+.stepper button {
+  font-family: inherit;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--wood);
+  background: linear-gradient(#ffd56e, var(--yolk));
+  border: 3px solid var(--wood);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.stepper input { text-align: center; font: inherit; font-size: 24px; font-weight: 700; border: 3px solid var(--wood); border-radius: 14px; color: var(--wood); background: #fff; min-width: 0; }
+#seg-paid { margin-top: 8px; }
+#sale-add { margin-top: 8px; font-size: 20px; }
+#sale-add:disabled { opacity: 0.6; }
+.empty { opacity: 0.7; padding: 6px 0; }
+.debt-row, .sale-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 2px dashed rgba(122, 85, 52, 0.15); }
+.debt-row:last-child, .sale-row:last-child { border-bottom: none; }
+.debt-row span { flex: 1; }
+.debt-row b { margin-right: 6px; }
+.btn-pay { background: linear-gradient(#d9efb8, #bfe08f); white-space: nowrap; }
+.sale-day { width: 44px; font-weight: 600; opacity: 0.75; white-space: nowrap; }
+.sale-what { flex: 1; min-width: 0; }
+.sale-what b, .sale-what small, .sale-sum small { display: block; }
+.sale-what b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sale-what small, .sale-sum small { font-size: 13px; opacity: 0.75; font-weight: 400; }
+.sale-sum { text-align: right; font-weight: 700; white-space: nowrap; }
+.sale-del {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--wood);
+  background: none;
+  border: 2px solid rgba(122, 85, 52, 0.3);
+  border-radius: 50%;
+  cursor: pointer;
+}

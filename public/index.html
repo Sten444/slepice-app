@@ -10,10 +10,11 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Slepičí počítadlo</title>
-  <!-- Písmo Fredoka: kulaté a přátelské, s českou diakritikou -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Písmo Baloo 2 je přímo v appce (složka fonts): umí všechna česká písmena,
+       funguje i bez internetu a nikam se kvůli němu neposílají data.
+       preload = stáhni hned na začátku, ať se písmena nepřepínají -->
+  <link rel="preload" href="fonts/baloo2-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/baloo2-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 
   <!-- PWA: díky tomuhle jde appka přidat na plochu telefonu -->
@@ -103,6 +104,7 @@
     <nav class="tabs">
       <button class="tab is-active" data-page="home"><svg class="ico"><use href="#i-egg"/></svg> Vejce</button>
       <button class="tab" data-page="charts"><svg class="ico"><use href="#i-chart"/></svg> Grafy</button>
+      <button class="tab" data-page="sales" hidden><svg class="ico"><use href="#i-basket"/></svg> Prodej</button>
       <button class="tab" data-page="hall"><svg class="ico"><use href="#i-trophy"/></svg> Síň slávy</button>
     </nav>
 
@@ -191,6 +193,47 @@
       <section class="card">
         <p class="label">Kdo zapsal kolik vajec</p>
         <div id="chart-people"></div>
+      </section>
+    </div>
+
+    <!-- ===== STRÁNKA: PRODEJ (jen když je zapnutý v Nastavení, ovládá sales.js) ===== -->
+    <div class="page" data-page="sales" hidden>
+      <section class="tiles" id="sales-tiles"></section>
+
+      <section class="card sale-form">
+        <p class="label">Nový prodej</p>
+        <label class="field-label" for="sale-buyer">Kdo kupuje</label>
+        <input id="sale-buyer" class="text-input" type="text" placeholder="Jméno, třeba Nováková" maxlength="40" autocomplete="off">
+        <div class="chips" id="sale-buyers"></div>
+
+        <label class="field-label" for="sale-count">Kolik vajec</label>
+        <div class="stepper">
+          <button id="sale-minus" aria-label="O jedno méně">−</button>
+          <input id="sale-count" type="number" inputmode="numeric" min="1" value="10">
+          <button id="sale-plus" aria-label="O jedno více">+</button>
+        </div>
+        <div class="chips" id="sale-presets">
+          <button data-n="6">6</button><button data-n="10">10</button><button data-n="12">12</button><button data-n="30">30</button>
+        </div>
+
+        <label class="field-label" for="sale-price">Cena za jedno vejce (Kč)</label>
+        <input id="sale-price" class="text-input" type="number" inputmode="decimal" min="0" step="0.5" value="5">
+
+        <div class="seg" id="seg-paid">
+          <button data-v="1">Zaplaceno</button>
+          <button data-v="0">Zatím dluží</button>
+        </div>
+        <button class="btn-add" id="sale-add">Zapsat prodej</button>
+      </section>
+
+      <section class="card">
+        <p class="label">Kdo dluží</p>
+        <div id="sale-debts"></div>
+      </section>
+
+      <section class="card">
+        <p class="label">Poslední prodeje</p>
+        <div id="sale-history"></div>
       </section>
     </div>
 
@@ -285,6 +328,7 @@
   <script src="app.js"></script>
   <script src="coop.js"></script>
   <script src="settings.js"></script>
+  <script src="sales.js"></script>
   <script src="charts.js"></script>
 </body>
 </html>

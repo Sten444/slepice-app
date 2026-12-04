@@ -74,6 +74,33 @@ export default {
       return json(await loadState(env));
     }
 
+    // POST /api/sales → prodej vajec: add (nový), pay (kupec zaplatil vše), delete (smazat omyl)
+    if (url.pathname === "/api/sales" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const who = PEOPLE.includes(body.who) ? body.who : null;
+      const buyer = typeof body.buyer === "string" ? body.buyer.trim().slice(0, 40) : "";
+
+      if (body.action === "add") {
+        const count = Number(body.count), price = Math.round(Number(body.price) * 100) / 100;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(body.day) || !buyer || !Number.isInteger(count) || count < 1 || count > 1000 ||
+            !(price >= 0 && price <= 1000)) {
+          return json({ error: "Špatná data" }, 400);
+        }
+        await env.DB
+          .prepare("INSERT INTO sales (flock, day, buyer, count, price, paid, who) VALUES (?, ?, ?, ?, ?, ?, ?)")
+          .bind(FLOCK, body.day, buyer, count, price, body.paid ? 1 : 0, who).run();
+      } else if (body.action === "pay" && buyer) {
+        await env.DB
+          .prepare("UPDATE sales SET paid = 1 WHERE flock = ? AND buyer = ? AND paid = 0")
+          .bind(FLOCK, buyer).run();
+      } else if (body.action === "delete" && Number.isInteger(body.id)) {
+        await env.DB.prepare("DELETE FROM sales WHERE flock = ? AND id = ?").bind(FLOCK, body.id).run();
+      } else {
+        return json({ error: "Špatná data" }, 400);
+      }
+      return json(await loadState(env));
+    }
+
     return json({ error: "Nenalezeno" }, 404);
   },
 };
@@ -104,6 +131,18 @@ async function loadSettings(env) {
     const s = {};
     for (const r of rows) s[r.key] = r.key === "place" && r.value ? JSON.parse(r.value) : r.value;
     return s;
+  } catch {
+    return null;
+  }
+}
+
+// Prodeje hejna, nejnovější první. Bez tabulky (nebo s vypnutým prodejem) null.
+async function loadSales(env, settings) {
+  if (!settings || settings.sales !== "1") return null;
+  try {
+    return (await env.DB
+      .prepare("SELECT id, day, buyer, count, price, paid, who FROM sales WHERE flock = ? ORDER BY id DESC")
+      .bind(FLOCK).all()).results;
   } catch {
     return null;
   }
@@ -148,7 +187,9 @@ async function loadState(env) {
 
   const settings = await loadSettings(env);
 
-  return { days, achievements, stats: { record, board }, coop, settings };
+  const sales = await loadSales(env, settings);
+
+  return { days, achievements, stats: { record, board }, coop, settings, sales };
 }
 
 // Pomocník: odpověď ve formátu JSON

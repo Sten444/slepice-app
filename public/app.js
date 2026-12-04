@@ -136,6 +136,7 @@ function render() {
   renderGoal(total);
   // kurník je v souboru coop.js, který se načítá až po app.js
   if (typeof renderCoop === "function") renderCoop(state.coop);
+  if (typeof renderSalesVisibility === "function") renderSalesVisibility();
   if (typeof renderCurrentPage === "function") renderCurrentPage();
 
   // Graf: pro každý den jeden sloupeček
@@ -319,6 +320,7 @@ function showPage(name) {
 function renderCurrentPage() {
   if (currentPage === "hall") document.getElementById("hall-body").innerHTML = renderHall(state);
   if (currentPage === "charts" && typeof renderCharts === "function") renderCharts();
+  if (currentPage === "sales" && typeof renderSales === "function") renderSales();
 }
 
 document.querySelectorAll(".tab").forEach((tab) =>

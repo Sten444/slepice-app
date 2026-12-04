@@ -40,8 +40,23 @@ CREATE TABLE IF NOT EXISTS settings (
   PRIMARY KEY (flock, key)
 );
 
+-- Prodej vajec (jen když si to hejno zapne v Nastavení).
+-- price = cena za jedno vejce v Kč, paid = 1 zaplaceno / 0 dluží
+CREATE TABLE IF NOT EXISTS sales (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  flock TEXT NOT NULL DEFAULT 'domov',
+  day TEXT NOT NULL,
+  buyer TEXT NOT NULL,
+  count INTEGER NOT NULL,
+  price REAL NOT NULL,
+  paid INTEGER NOT NULL DEFAULT 0,
+  who TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- Změny k už existující databázi (spouští se jen jednou, v konzoli D1):
 -- 2026-12-04: sloupec „kdo vejce zapsal“
 --   ALTER TABLE eggs ADD COLUMN who TEXT;
 -- 2026-12-04: tabulky achievements a coop (příkazy CREATE TABLE výše)
 -- 2026-12-04: tabulka settings (příkaz CREATE TABLE výše)
+-- 2026-12-04: tabulka sales (příkaz CREATE TABLE výše)

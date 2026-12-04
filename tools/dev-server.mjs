@@ -13,7 +13,7 @@ import worker from "../worker/index.js";
 
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript",
   ".json": "application/json", ".webmanifest": "application/manifest+json",
-  ".png": "image/png", ".svg": "image/svg+xml" };
+  ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const root = fileURLToPath(new URL("../public", import.meta.url));
 const port = Number(process.env.PORT) || 4402;
 

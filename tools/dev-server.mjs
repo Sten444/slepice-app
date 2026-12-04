@@ -11,7 +11,28 @@ const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascrip
 const root = fileURLToPath(new URL("../public", import.meta.url));
 const port = Number(process.env.PORT) || 4402;
 
+// Zkušební API jen pro náhled: data drží v paměti, po restartu zmizí.
+// Ostrá verze je v worker/index.js a ukládá do databáze D1.
+const fakeDb = {};
+function fakeApi(req, res) {
+  const send = (data, status = 200) => {
+    res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify(data));
+  };
+  if (req.method === "GET") return send({ days: fakeDb });
+  let raw = "";
+  req.on("data", (c) => (raw += c));
+  req.on("end", () => {
+    const { day, delta } = JSON.parse(raw || "{}");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || (delta !== 1 && delta !== -1)) return send({ error: "Špatná data" }, 400);
+    const next = (fakeDb[day] || 0) + delta;
+    if (next > 0) fakeDb[day] = next; else delete fakeDb[day];
+    send({ days: fakeDb });
+  });
+}
+
 createServer(async (req, res) => {
+  if (req.url.startsWith("/api/eggs")) return fakeApi(req, res);
   let path = decodeURIComponent(new URL(req.url, "http://x").pathname);
   if (path.endsWith("/")) path += "index.html";
   const file = normalize(join(root, path));

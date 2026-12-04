@@ -4,8 +4,20 @@
   "name": "slepice-app",
   // Verze „pravidel“ Cloudflare, se kterou appku stavíme
   "compatibility_date": "2026-12-01",
-  // Statické soubory (HTML, CSS, JS, ikony) bere ze složky public
+  // Kód Workeru (API)
+  "main": "worker/index.js",
+  // Statické soubory (HTML, CSS, JS, ikony) bere ze složky public.
+  // Adresy /api/... ale nejdřív pustí do Workeru.
   "assets": {
-    "directory": "./public"
-  }
+    "directory": "./public",
+    "run_worker_first": ["/api/*"]
+  },
+  // Databáze D1. V kódu na ni sáhneme přes env.DB
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "slepice-db",
+      "database_id": "afceeed1-2b3b-43d7-a0eb-dd8bad331f0b"
+    }
+  ]
 }

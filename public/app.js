@@ -1,12 +1,46 @@
 // ===== 1) DATA =====
-// Vejce ukládáme jako objekt "den: počet", např. { "2026-12-04": 5 }.
-// localStorage je malá paměť v prohlížeči: přežije zavření appky,
-// ale je jen v TOMHLE telefonu. Ve fázi 3 ji nahradíme databází.
-const STORAGE_KEY = "slepice-vejce";
-let eggs = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+// Vejce máme jako objekt "den: počet", např. { "2026-12-04": 5 }.
+// Pravda je v databázi na Cloudflare (přes /api/eggs), společná pro všechny.
+// Do localStorage si dáváme jen KOPII, aby appka hned něco ukázala
+// i bez signálu, než přijdou čerstvá data.
+const CACHE_KEY = "slepice-vejce";
+let eggs = JSON.parse(localStorage.getItem(CACHE_KEY)) || {};
 
-function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(eggs));
+function remember(days) {
+  eggs = days;
+  localStorage.setItem(CACHE_KEY, JSON.stringify(eggs));
+  render();
+}
+
+// Stáhne aktuální stav z databáze
+async function loadEggs() {
+  try {
+    const res = await fetch("/api/eggs");
+    if (!res.ok) throw new Error(res.status);
+    remember((await res.json()).days);
+  } catch {
+    showOffline();
+  }
+}
+
+// Pošle +1 nebo -1 do databáze a převezme nový stav
+async function sendEgg(delta) {
+  try {
+    const res = await fetch("/api/eggs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ day: dayKey(), delta }),
+    });
+    if (!res.ok) throw new Error(res.status);
+    remember((await res.json()).days);
+  } catch {
+    showOffline();
+    loadEggs(); // vrátíme čísla na skutečný stav
+  }
+}
+
+function showOffline() {
+  messageEl.textContent = "Kdák, nejde internet 📵 Zkus to za chvilku.";
 }
 
 // Dnešní datum ve tvaru 2026-12-04 (podle místního času)
@@ -65,21 +99,23 @@ function render() {
 }
 
 // ===== 5) KLIKÁNÍ =====
+// Číslo změníme hned (ať appka působí rychle) a pak pošleme do databáze.
+// Odpověď z databáze stav případně opraví.
 btnAdd.addEventListener("click", (event) => {
   const key = dayKey();
   eggs[key] = (eggs[key] || 0) + 1;
-  save();
   render();
   bounceNumber();
   flyEgg(event.clientX, event.clientY);
+  sendEgg(1);
 });
 
 btnUndo.addEventListener("click", () => {
   const key = dayKey();
   if (!eggs[key]) return;          // pod nulu nejdeme
   eggs[key] -= 1;
-  save();
   render();
+  sendEgg(-1);
 });
 
 // ===== 6) ANIMACE =====
@@ -99,8 +135,17 @@ function flyEgg(x, y) {
   setTimeout(() => egg.remove(), 900);
 }
 
-// Hned po načtení stránky všechno vykreslíme
+// Hned po načtení: ukážeme kopii a stáhneme čerstvá data
 render();
+loadEggs();
+
+// Když se appka znovu otevře (přepnutí z jiné appky), načteme novinky,
+// třeba vejce, která mezitím zapsala teta
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) loadEggs();
+});
+// A pro jistotu každých 30 vteřin
+setInterval(loadEggs, 30000);
 
 // ===== 7) PWA: zaregistrujeme service worker (sw.js) =====
 if ("serviceWorker" in navigator) {

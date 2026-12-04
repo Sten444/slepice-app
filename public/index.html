@@ -21,6 +21,39 @@
   <meta name="apple-mobile-web-app-title" content="Slepice">
 </head>
 <body>
+  <!-- POZADÍ: nebe se sluncem/měsícem a farma dole.
+       Je „za“ appkou a nedá se na něj kliknout. -->
+  <div class="sky" aria-hidden="true">
+    <div class="sun"></div>
+    <div class="cloud c1"></div>
+    <div class="cloud c2"></div>
+  </div>
+  <div class="farm" aria-hidden="true">
+    <svg viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice">
+      <!-- kopce -->
+      <path d="M0 70 Q90 30 190 62 T400 50 V120 H0 Z" fill="#8db255"/>
+      <path d="M0 92 Q120 64 250 86 T400 80 V120 H0 Z" fill="#6b8f3a"/>
+      <!-- stodola -->
+      <g transform="translate(300 34)">
+        <path d="M0 26 L30 4 L60 26 V58 H0 Z" fill="#b5402f"/>
+        <path d="M-4 28 L30 1 L64 28" stroke="#fbf3e2" stroke-width="4" fill="none"/>
+        <rect x="18" y="34" width="24" height="24" fill="#8e2f22"/>
+        <path d="M18 34 L42 58 M42 34 L18 58" stroke="#fbf3e2" stroke-width="3"/>
+        <rect x="24" y="14" width="12" height="9" fill="#fbf3e2"/>
+      </g>
+      <!-- strom -->
+      <rect x="44" y="52" width="8" height="26" fill="#7a5534"/>
+      <circle cx="48" cy="46" r="18" fill="#56752d"/>
+      <!-- plot -->
+      <g stroke="#a47a50" stroke-width="4">
+        <path d="M0 98 H400 M0 108 H400"/>
+        <path d="M20 92 V116 M70 92 V116 M120 92 V116 M170 92 V116 M220 92 V116 M270 92 V116 M320 92 V116 M370 92 V116"/>
+      </g>
+    </svg>
+    <span class="walker w1">🐔</span>
+    <span class="walker w2">🐓</span>
+  </div>
+
   <main class="app">
 
     <!-- HLAVIČKA -->
@@ -28,16 +61,27 @@
       <!-- Kdo jsem: ťuknutím se dá profil změnit -->
       <button class="btn-profile" id="btn-profile" aria-label="Změnit profil"></button>
       <button class="btn-sound" id="btn-sound" aria-label="Vypnout zvuk">🔊</button>
-      <div class="hen" aria-hidden="true">🐔</div>
-      <h1>Slepičí počítadlo</h1>
-      <p class="subtitle">12 holek, jedna parta</p>
+      <!-- Slepice s bublinou, do které píše JavaScript -->
+      <div class="hen-wrap">
+        <div class="bubble" id="bubble" hidden></div>
+        <div class="hen" id="hen" aria-hidden="true">🐔</div>
+      </div>
+      <!-- Dřevěná cedule s názvem -->
+      <div class="sign">
+        <h1>Slepičí počítadlo</h1>
+        <p class="subtitle">12 holek, jedna parta</p>
+      </div>
     </header>
 
     <!-- DNEŠNÍ VAJÍČKA: hlavní karta -->
     <section class="card today">
       <p class="label">Dnes sneseno</p>
-      <!-- Číslo doplní JavaScript (app.js) podle id="today-count" -->
-      <p class="big-number" id="today-count">0</p>
+      <div class="today-row">
+        <!-- Číslo doplní JavaScript (app.js) podle id="today-count" -->
+        <p class="big-number" id="today-count">0</p>
+        <!-- Košík s 12 místy: nakreslí ho JavaScript -->
+        <div class="basket" id="basket"></div>
+      </div>
       <p class="message" id="message">Holky se teprve rozcvičujou…</p>
 
       <button class="btn-add" id="btn-add">

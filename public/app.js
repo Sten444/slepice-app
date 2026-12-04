@@ -531,7 +531,10 @@ function checkNewAchievements() {
     localStorage.setItem(SEEN_KEY, JSON.stringify(ids));
     return;
   }
-  const seen = new Set(JSON.parse(seenRaw));
+  // Zapomeneme odznaky, které server už nemá (třeba po resetu databáze),
+  // jinak by se po resetu znovu získaný odznak neukázal
+  const seen = new Set(JSON.parse(seenRaw).filter((id) => ids.includes(id)));
+  localStorage.setItem(SEEN_KEY, JSON.stringify([...seen]));
   for (const a of state.achievements) {
     if (!seen.has(a.id) && !popupQueue.some((q) => q.id === a.id)) popupQueue.push(a);
   }

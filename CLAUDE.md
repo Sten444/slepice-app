@@ -1,0 +1,34 @@
+# Slepičí počítadlo: předávka pro agenta
+
+PWA pro tetu, Dana a Emilku (+ Monču): společné počítadlo vajec od 12 slepic, achievementy, kurník a grafy.
+Ostrá adresa: https://slepice-app.munsterdan.workers.dev
+Repo: github.com/Sten444/slepice-app (push na main = automatický deploy přes Cloudflare Workers Builds, asi 1 minuta).
+
+## Jak s uživatelem pracovat
+- Česky, tykat, jednoduše. Je to začátečník, který se učí: ke každému kroku krátké „proč“ a krátká „lekce“.
+- Před větším generováním kódu se zeptej. Tokeny využívej efektivně.
+- Po každé hotové věci pošli odkaz na appku (viz výše).
+- Kroky v dashboardu (Cloudflare, D1) dělá uživatel sám: dej mu je po jednom a počkej na „hotovo“.
+- Tajné klíče nikdy do chatu. Do textů nedávej dlouhou pomlčku. Appka je jen světlá (bez tmavého režimu).
+- Commity česky, po každém hotovém kroku. Na konci zprávy: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+
+## Technika
+- `public/`: statické soubory. Klasické skripty (ne moduly) načítané v pořadí characters → sounds → achievements → app → coop → charts. Sdílí globální proměnné (`state`, `eggs`, `profile`, `dayKey`, `remember`, `render`…).
+  - `app.js`: data (`state` = odpověď serveru, kopie v localStorage `slepice-stav`), render, košík, slepice s bublinou, nebe podle hodin, záložky (`showPage`), lišta odznaků, vyskakovací odznaky (viděné v localStorage `slepice-videne`), konfety.
+  - `characters.js`: SVG postavičky Monča (blond farmářka), Emilka (brunetka zahradnice) a Dan (farmář s kloboukem). Profil je v localStorage `slepice-profil`.
+  - `achievements.js`: katalog odznaků (ikony, názvy) + Síň slávy. Id musí sedět s `worker/achievements.js`.
+  - `coop.js`: animovaný kurník otevřeno/zavřeno s časem. `charts.js`: stránka Grafy (graf „jako akcie“ s posuvníkem a rozsahy 1T/1M/3M/1R, měsíce, dny v týdnu, kdo kolik).
+- `worker/index.js`: API `/api/eggs` (GET stav, POST {day, delta ±1, who}) a `/api/coop` (POST {action open/close, day, time HH:MM, who}). `worker/achievements.js`: pravidla odznaků (vyhodnocuje server).
+- Databáze Cloudflare D1 `slepice-db` (binding DB). Schéma a historie změn jsou v `schema.sql`. Změny DB dělá uživatel v D1 Console, VŽDY dřív, než se pushne kód, který je potřebuje.
+- Lokální náhled: `.claude/launch.json` „slepice“ (port 4403) spouští `tools/dev-server.mjs`. Ten pouští OPRAVDOVÝ worker nad SQLite v paměti (node:sqlite), `/dev/sql?q=` spustí SQL jen lokálně. `wrangler dev` tu nefunguje. Node je v `%USERPROFILE%\nodejs`.
+- Hlídej, aby se hlavní stránka vešla na mobil 375×812 bez scrollu.
+- Plán achievementů je v `ACHIEVEMENTY.md`.
+
+## Stav (4. 12. 2026)
+- Na ostré verzi běží: počítadlo, zvuky, profily, grafika (košík, farma, nebe).
+- HOTOVO JEN LOKÁLNĚ (commitnuto, NEpushnuto): achievementy + Síň slávy, kurník, záložky a stránka Grafy.
+- ČEKÁ SE na uživatele: v D1 Console musí spustit CREATE TABLE achievements a CREATE TABLE coop (přesné příkazy jsou v `schema.sql`). Až napíše „hotovo“: `git push`, počkat na deploy, otestovat ostré API (+1 a hned −1 zpět), poslat odkaz.
+- Před ostrým startem: reset databáze, aby „První vejce“ dostal opravdu první, kdo půjde do kurníku:
+  `DELETE FROM eggs; DELETE FROM achievements; DELETE FROM coop; DELETE FROM sqlite_sequence;`
+  Uživatelům pak smazat starou kopii: zavřít a znovu otevřít appku (localStorage se přepíše ze serveru, odznaky se „neviděné“ ukážou znovu).
+- Nápady do budoucna: tipy na přikrm a slepičí fakty (původní fáze 5).

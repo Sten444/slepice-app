@@ -1,9 +1,15 @@
 // Mini server pro náhled na počítači: node tools/dev-server.mjs → http://localhost:4402
-// Servíruje složku public/, stejně jako to pak dělá Cloudflare.
+// - soubory ze složky public/ posílá stejně jako Cloudflare
+// - /api/... posílá do OPRAVDOVÉHO Workeru (worker/index.js)
+// - místo databáze D1 použije SQLite v paměti (D1 je uvnitř taky SQLite)
+//   Data po restartu zmizí, je to jen na zkoušení.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
+import { DatabaseSync } from "node:sqlite";
+import worker from "../worker/index.js";
 
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript",
   ".json": "application/json", ".webmanifest": "application/manifest+json",
@@ -11,29 +17,51 @@ const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascrip
 const root = fileURLToPath(new URL("../public", import.meta.url));
 const port = Number(process.env.PORT) || 4402;
 
-// Zkušební API jen pro náhled: data drží v paměti, po restartu zmizí.
-// Ostrá verze je v worker/index.js a ukládá do databáze D1.
-const fakeDb = {};
-function fakeApi(req, res) {
-  const send = (data, status = 200) => {
-    res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
-    res.end(JSON.stringify(data));
-  };
-  if (req.method === "GET") return send({ days: fakeDb });
-  let raw = "";
-  req.on("data", (c) => (raw += c));
-  req.on("end", () => {
-    const { day, delta } = JSON.parse(raw || "{}");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || (delta !== 1 && delta !== -1)) return send({ error: "Špatná data" }, 400);
-    const next = (fakeDb[day] || 0) + delta;
-    if (next > 0) fakeDb[day] = next; else delete fakeDb[day];
-    send({ days: fakeDb });
-  });
+// ---- Falešná D1: stejné metody jako na Cloudflare (prepare → bind → first/all/run)
+const sqlite = new DatabaseSync(":memory:");
+sqlite.exec(readFileSync(new URL("../schema.sql", import.meta.url), "utf8"));
+const DB = {
+  prepare(sql) {
+    let args = [];
+    const stmt = {
+      bind: (...a) => ((args = a), stmt),
+      first: async () => {
+        const row = sqlite.prepare(sql).get(...args);
+        return row ? { ...row } : null;
+      },
+      all: async () => ({ results: sqlite.prepare(sql).all(...args).map((r) => ({ ...r })) }),
+      run: async () => ({ meta: { changes: sqlite.prepare(sql).run(...args).changes } }),
+    };
+    return stmt;
+  },
+};
+// Pro testování z prohlížeče: /dev/sql?q=... spustí SQL (jen tady, ne na Cloudflare)
+function devSql(url, res) {
+  const out = sqlite.prepare(url.searchParams.get("q")).all();
+  res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(out));
 }
 
 createServer(async (req, res) => {
-  if (req.url.startsWith("/api/eggs")) return fakeApi(req, res);
-  let path = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  const url = new URL(req.url, `http://localhost:${port}`);
+  try {
+    if (url.pathname === "/dev/sql") return devSql(url, res);
+    if (url.pathname.startsWith("/api/")) {
+      const chunks = [];
+      for await (const c of req) chunks.push(c);
+      const request = new Request(url, {
+        method: req.method, headers: req.headers,
+        body: chunks.length ? Buffer.concat(chunks) : undefined,
+      });
+      const response = await worker.fetch(request, { DB });
+      res.writeHead(response.status, Object.fromEntries(response.headers));
+      return res.end(Buffer.from(await response.arrayBuffer()));
+    }
+  } catch (err) {
+    console.error(err);
+    return res.writeHead(500).end(String(err));
+  }
+
+  let path = decodeURIComponent(url.pathname);
   if (path.endsWith("/")) path += "index.html";
   const file = normalize(join(root, path));
   if (!file.startsWith(root)) return res.writeHead(403).end();

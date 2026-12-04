@@ -73,6 +73,16 @@
       </div>
     </header>
 
+    <!-- ZÁLOŽKY: přepínají, která „stránka“ je vidět -->
+    <nav class="tabs">
+      <button class="tab is-active" data-page="home">🥚 Vejce</button>
+      <button class="tab" data-page="charts">📈 Grafy</button>
+      <button class="tab" data-page="hall">🏆 Síň slávy</button>
+    </nav>
+
+    <!-- ===== STRÁNKA 1: VEJCE ===== -->
+    <div class="page" data-page="home">
+
     <!-- DNEŠNÍ VAJÍČKA: hlavní karta -->
     <section class="card today">
       <p class="label">Dnes sneseno</p>
@@ -90,25 +100,102 @@
       <button class="btn-undo" id="btn-undo">Ups, o jedno míň</button>
     </section>
 
-    <!-- STATISTIKY -->
-    <section class="stats">
-      <div class="card stat">
-        <p class="label">Celkem</p>
-        <p class="stat-number" id="total-count">0</p>
-      </div>
-      <div class="card stat">
-        <p class="label">Posledních 7 dní</p>
-        <p class="stat-number" id="week-count">0</p>
+    <!-- KURNÍK: otevřeno / zavřeno -->
+    <section class="card coop" id="coop">
+      <div class="coop-pic" id="coop-pic"></div>
+      <div class="coop-info">
+        <p class="label">Kurník</p>
+        <p class="coop-status" id="coop-status">Zatím nikdo nezapsal</p>
+        <button class="btn-coop" id="btn-coop">🔓 Otevřít</button>
       </div>
     </section>
 
-    <!-- GRAF POSLEDNÍCH 7 DNÍ: sloupečky vytvoří JavaScript -->
-    <section class="card">
-      <p class="label">Týden v kurníku</p>
-      <div class="chart" id="chart"></div>
-    </section>
+    <!-- DALŠÍ ACHIEVEMENT: lišta a vstup do Síně slávy -->
+    <button class="card goal" id="btn-hall">
+      <span class="goal-text" id="goal-text">Další odznak…</span>
+      <span class="goal-bar"><span id="goal-fill"></span></span>
+      <span class="goal-link">🏆 Síň slávy ›</span>
+    </button>
+
+    </div>
+
+    <!-- ===== STRÁNKA 2: GRAFY (obsah kreslí charts.js) ===== -->
+    <div class="page" data-page="charts" hidden>
+      <!-- čtyři rychlá čísla -->
+      <section class="tiles" id="tiles"></section>
+
+      <!-- velký graf „jako akcie“ -->
+      <section class="card stock">
+        <div class="stock-head">
+          <div>
+            <p class="stock-title">Vejce Index 🥚</p>
+            <p class="stock-value" id="stock-value">0</p>
+            <p class="stock-change" id="stock-change"></p>
+          </div>
+          <div class="ranges" id="ranges">
+            <button data-range="7">1T</button>
+            <button data-range="30">1M</button>
+            <button data-range="90">3M</button>
+            <button data-range="365" class="is-active">1R</button>
+          </div>
+        </div>
+        <div class="stock-chart" id="stock-chart"></div>
+        <p class="stock-tip" id="stock-tip">Přejeď prstem po grafu 👆</p>
+      </section>
+
+      <!-- týden: sloupečky (kreslí app.js) -->
+      <section class="card">
+        <p class="label week-label">
+          <span>Týden: <b id="week-count">0</b></span>
+          <span>Celkem: <b id="total-count">0</b></span>
+        </p>
+        <div class="chart" id="chart"></div>
+      </section>
+
+      <section class="card">
+        <p class="label">Letos po měsících</p>
+        <div class="chart chart-months" id="chart-months"></div>
+      </section>
+
+      <section class="card">
+        <p class="label">Který den v týdnu snášejí nejvíc (průměr)</p>
+        <div class="chart" id="chart-weekdays"></div>
+      </section>
+
+      <section class="card">
+        <p class="label">Kdo zapsal kolik vajec</p>
+        <div id="chart-people"></div>
+      </section>
+    </div>
+
+    <!-- ===== STRÁNKA 3: SÍŇ SLÁVY (obsah kreslí achievements.js) ===== -->
+    <div class="page" data-page="hall" id="hall-body" hidden></div>
 
   </main>
+
+  <!-- DIALOG KURNÍKU: v kolik hodin se otevřel nebo zavřel -->
+  <div class="welcome" id="coop-dialog" hidden>
+    <div class="welcome-box">
+      <h2 id="coop-dialog-title">Otevřít kurník</h2>
+      <p>V kolik hodin?</p>
+      <!-- type="time" = mobil ukáže hezký výběr času -->
+      <input type="time" class="time-input" id="coop-time">
+      <button class="btn-add" id="coop-confirm">Potvrdit</button>
+      <button class="btn-undo" id="coop-cancel">Zrušit</button>
+    </div>
+  </div>
+
+  <!-- VYSKAKOVACÍ ODZNAK po odemčení achievementu -->
+  <div class="unlock" id="unlock" hidden>
+    <div class="unlock-box">
+      <p class="label">Nový odznak!</p>
+      <div class="unlock-icon" id="unlock-icon"></div>
+      <h2 id="unlock-name"></h2>
+      <p id="unlock-desc"></p>
+      <p class="unlock-who" id="unlock-who"></p>
+      <button class="btn-add" id="unlock-ok">Kdák! 🎉</button>
+    </div>
+  </div>
 
   <!-- UVÍTÁNÍ „Kdo jsi?“: ukáže se při prvním otevření nebo po ťuknutí na profil -->
   <div class="welcome" id="welcome" hidden>
@@ -123,6 +210,9 @@
   <!-- JavaScript načítáme až na konci, kdy už stránka existuje -->
   <script src="characters.js"></script>
   <script src="sounds.js"></script>
+  <script src="achievements.js"></script>
   <script src="app.js"></script>
+  <script src="coop.js"></script>
+  <script src="charts.js"></script>
 </body>
 </html>

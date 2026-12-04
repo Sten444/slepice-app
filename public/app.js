@@ -3,13 +3,18 @@
 // Pravda je v databázi na Cloudflare (přes /api/eggs), společná pro všechny.
 // Do localStorage si dáváme jen KOPII, aby appka hned něco ukázala
 // i bez signálu, než přijdou čerstvá data.
-const CACHE_KEY = "slepice-vejce";
-let eggs = JSON.parse(localStorage.getItem(CACHE_KEY)) || {};
+// Server posílá celý „stav“: { days, achievements, stats }
+const CACHE_KEY = "slepice-stav";
+let state = JSON.parse(localStorage.getItem(CACHE_KEY)) ||
+  { days: {}, achievements: [], stats: { record: null, board: {} } };
+let eggs = state.days;
 
-function remember(days) {
-  eggs = days;
-  localStorage.setItem(CACHE_KEY, JSON.stringify(eggs));
+function remember(newState) {
+  state = newState;
+  eggs = state.days;
+  localStorage.setItem(CACHE_KEY, JSON.stringify(state));
   render();
+  checkNewAchievements();
 }
 
 // Stáhne aktuální stav z databáze
@@ -17,7 +22,7 @@ async function loadEggs() {
   try {
     const res = await fetch("/api/eggs");
     if (!res.ok) throw new Error(res.status);
-    remember((await res.json()).days);
+    remember(await res.json());
   } catch {
     showOffline();
   }
@@ -32,7 +37,7 @@ async function sendEgg(delta) {
       body: JSON.stringify({ day: dayKey(), delta, who: profile }),
     });
     if (!res.ok) throw new Error(res.status);
-    remember((await res.json()).days);
+    remember(await res.json());
   } catch {
     showOffline();
     loadEggs(); // vrátíme čísla na skutečný stav
@@ -125,6 +130,10 @@ function render() {
   totalEl.textContent = total;
   weekEl.textContent = weekTotal;
   messageEl.textContent = messageFor(today);
+  renderGoal(total);
+  // kurník je v souboru coop.js, který se načítá až po app.js
+  if (typeof renderCoop === "function") renderCoop(state.coop);
+  if (typeof renderCurrentPage === "function") renderCurrentPage();
 
   // Graf: pro každý den jeden sloupeček
   chartEl.innerHTML = week.map((day, i) => `
@@ -220,13 +229,18 @@ btnAdd.addEventListener("click", (event) => {
   flyEgg(event.clientX, event.clientY);
   henReact();
 
-  // Desáté vejce dne = oslava, jinak běžný zvuk
-  if (eggs[key] === 10) {
+  // Nový rekord = dnes o jedno víc, než byl dosavadní nejlepší den
+  const best = state.stats.record;
+  const newRecord = best && best.day !== key && eggs[key] === best.count + 1;
+
+  // Desáté vejce dne nebo rekord = oslava, jinak běžný zvuk
+  if (eggs[key] === 10 || newRecord) {
     playCelebrationSound();
     eggShower();
   } else {
     playEggSound();
   }
+  if (newRecord) messageEl.textContent = `🏆 Nový rekord! ${eggs[key]} vajec za den!`;
   sendEgg(1);
 });
 
@@ -261,6 +275,105 @@ function eggShower() {
     setTimeout(() => {
       flyEgg(Math.random() * window.innerWidth, window.innerHeight * (0.5 + Math.random() * 0.4));
     }, i * 90);
+  }
+}
+
+// ===== ACHIEVEMENTY V APPCE =====
+// Lišta „do dalšího odznaku“
+const goalText = document.getElementById("goal-text");
+const goalFill = document.getElementById("goal-fill");
+function renderGoal(total) {
+  const next = nextMilestone(total);
+  if (!next) {
+    goalText.textContent = "🐉 Všechny milníky splněny. Legendy!";
+    goalFill.style.width = "100%";
+    return;
+  }
+  goalText.textContent = `${next.icon} ${next.name}: zbývá ${next.left} ${next.left === 1 ? "vejce" : next.left < 5 ? "vejce" : "vajec"}`;
+  goalFill.style.width = `${Math.round(next.progress * 100)}%`;
+}
+
+// ===== ZÁLOŽKY: Vejce / Grafy / Síň slávy =====
+// Všechny „stránky“ jsou v jednom HTML. Záložka jen jednu ukáže a ostatní schová.
+let currentPage = "home";
+
+function showPage(name) {
+  currentPage = name;
+  document.querySelectorAll(".page").forEach((p) => (p.hidden = p.dataset.page !== name));
+  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("is-active", t.dataset.page === name));
+  renderCurrentPage();
+  window.scrollTo(0, 0);
+}
+
+// Překreslí jen stránku, která je vidět (grafy a síň slávy se nepočítají zbytečně)
+function renderCurrentPage() {
+  if (currentPage === "hall") document.getElementById("hall-body").innerHTML = renderHall(state);
+  if (currentPage === "charts" && typeof renderCharts === "function") renderCharts();
+}
+
+document.querySelectorAll(".tab").forEach((tab) =>
+  tab.addEventListener("click", () => showPage(tab.dataset.page)));
+document.getElementById("btn-hall").addEventListener("click", () => showPage("hall"));
+
+// Vyskakovací odznak: ukáže každý achievement, který tenhle telefon ještě neviděl.
+// Funguje to i pro cizí: když Emilka něco odemkne, Monča to uvidí při dalším otevření.
+const SEEN_KEY = "slepice-videne";
+const unlockEl = document.getElementById("unlock");
+let popupQueue = [];
+
+function checkNewAchievements() {
+  const ids = state.achievements.map((a) => a.id);
+  const seenRaw = localStorage.getItem(SEEN_KEY);
+  if (seenRaw === null) {
+    // úplně první spuštění: staré odznaky nevyskakují, jen si je zapamatujeme
+    localStorage.setItem(SEEN_KEY, JSON.stringify(ids));
+    return;
+  }
+  const seen = new Set(JSON.parse(seenRaw));
+  for (const a of state.achievements) {
+    if (!seen.has(a.id) && !popupQueue.some((q) => q.id === a.id)) popupQueue.push(a);
+  }
+  if (unlockEl.hidden) showNextPopup();
+}
+
+function showNextPopup() {
+  if (!unlockEl.hidden) return;    // jeden odznak naráz, další počkají ve frontě
+  const a = popupQueue.shift();
+  if (!a) return;
+  const info = achievementInfo(a.id);
+  if (!info) return showNextPopup();
+  document.getElementById("unlock-icon").textContent = info.icon;
+  document.getElementById("unlock-name").textContent = info.name + (info.year ? ` ${info.year}` : "");
+  document.getElementById("unlock-desc").textContent = info.desc;
+  document.getElementById("unlock-who").innerHTML = a.who
+    ? `${characterSVG(a.who, true)} <span>${a.who === profile ? "Získáváš ty!" : whoText(a.who)}</span>`
+    : "";
+  unlockEl.hidden = false;
+  playAchievementSound();
+  confetti();
+  // zapamatovat jako viděný
+  const seen = new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || "[]"));
+  seen.add(a.id);
+  localStorage.setItem(SEEN_KEY, JSON.stringify([...seen]));
+}
+
+document.getElementById("unlock-ok").addEventListener("click", () => {
+  unlockEl.hidden = true;
+  setTimeout(showNextPopup, 250);  // další odznak ve frontě
+});
+
+// Konfety: barevné papírky padají z horního okraje
+function confetti() {
+  const colors = ["#b5402f", "#f4b63c", "#6b8f3a", "#5b9bd5", "#f19a8b", "#fffaf0"];
+  for (let i = 0; i < 60; i++) {
+    const piece = document.createElement("div");
+    piece.className = "confetti";
+    piece.style.left = Math.random() * 100 + "vw";
+    piece.style.background = colors[i % colors.length];
+    piece.style.animationDelay = Math.random() * 0.6 + "s";
+    piece.style.animationDuration = 1.8 + Math.random() * 1.4 + "s";
+    document.body.appendChild(piece);
+    setTimeout(() => piece.remove(), 4000);
   }
 }
 

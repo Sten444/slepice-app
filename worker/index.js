@@ -3,6 +3,8 @@
 // a pošle zpátky odpověď (response). Běží jen pro adresy /api/...
 // Všechno ostatní (HTML, CSS, ikony) posílá Cloudflare rovnou ze složky public.
 
+import { checkAchievements } from "./achievements.js";
+
 // Kdo smí zapisovat vejce (stejné id jako v public/characters.js)
 const PEOPLE = ["monca", "emilka", "dan"];
 
@@ -10,9 +12,9 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // GET /api/eggs → kolik vajec bylo který den
+    // GET /api/eggs → celý stav appky
     if (url.pathname === "/api/eggs" && request.method === "GET") {
-      return json(await loadDays(env));
+      return json(await loadState(env));
     }
 
     // POST /api/eggs → zapiš +1 nebo -1 vejce
@@ -32,7 +34,7 @@ export default {
         const row = await env.DB
           .prepare("SELECT COALESCE(SUM(delta), 0) AS count FROM eggs WHERE day = ?")
           .bind(day).first();
-        if (row.count <= 0) return json(await loadDays(env));
+        if (row.count <= 0) return json(await loadState(env));
       }
 
       // ? jsou „místa na hodnoty“. Hodnoty dosadí bind(), je to ochrana proti útokům (SQL injection)
@@ -40,21 +42,68 @@ export default {
         .prepare("INSERT INTO eggs (day, delta, who) VALUES (?, ?, ?)")
         .bind(day, delta, who).run();
 
-      return json(await loadDays(env));
+      // Po každém zápisu zkontrolujeme, jestli se neodemkl nějaký achievement
+      await checkAchievements(env, { day, delta, who });
+
+      return json(await loadState(env));
+    }
+
+    // POST /api/coop → kurník otevřen / zavřen (s časem, který zadal člověk)
+    if (url.pathname === "/api/coop" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const { action, day, time } = body;
+      const who = PEOPLE.includes(body.who) ? body.who : null;
+      if (!["open", "close"].includes(action) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^\d{2}:\d{2}$/.test(time)) {
+        return json({ error: "Špatná data" }, 400);
+      }
+      await env.DB
+        .prepare("INSERT INTO coop (action, day, time, who) VALUES (?, ?, ?, ?)")
+        .bind(action, day, time, who).run();
+      return json(await loadState(env));
     }
 
     return json({ error: "Nenalezeno" }, 404);
   },
 };
 
-// Sečte záznamy po dnech → { "2026-12-04": 5, ... }
-async function loadDays(env) {
-  const { results } = await env.DB
+// Celý stav appky: vejce po dnech, achievementy, rekord a žebříček
+async function loadState(env) {
+  const daysRows = (await env.DB
     .prepare("SELECT day, SUM(delta) AS count FROM eggs GROUP BY day")
-    .all();
+    .all()).results;
   const days = {};
-  for (const r of results) if (r.count > 0) days[r.day] = r.count;
-  return { days };
+  for (const r of daysRows) if (r.count > 0) days[r.day] = r.count;
+
+  const achievements = (await env.DB
+    .prepare("SELECT id, who, unlocked_at, detail FROM achievements ORDER BY rowid")
+    .all()).results;
+
+  // Žebříček: kolik vajec kdo zapsal (po odečtení „Ups“)
+  const board = {};
+  const boardRows = (await env.DB
+    .prepare("SELECT who, SUM(delta) AS count FROM eggs WHERE who IS NOT NULL GROUP BY who")
+    .all()).results;
+  for (const r of boardRows) board[r.who] = Math.max(0, r.count);
+
+  // Rekordní den: nejvíc vajec za den (při shodě platí ten dřívější)
+  let record = null;
+  for (const [day, count] of Object.entries(days).sort()) {
+    if (!record || count > record.count) record = { day, count };
+  }
+  if (record) {
+    // kdo zapsal poslední vejce toho dne = kdo rekord „dotáhl“
+    const row = await env.DB
+      .prepare("SELECT who FROM eggs WHERE day = ? AND delta = 1 ORDER BY id DESC LIMIT 1")
+      .bind(record.day).first();
+    record.who = row ? row.who : null;
+  }
+
+  // Kurník: poslední záznam říká, jestli je teď otevřeno, nebo zavřeno
+  const coop = await env.DB
+    .prepare("SELECT action, day, time, who FROM coop ORDER BY id DESC LIMIT 1")
+    .first();
+
+  return { days, achievements, stats: { record, board }, coop };
 }
 
 // Pomocník: odpověď ve formátu JSON

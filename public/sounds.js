@@ -49,6 +49,22 @@ function playCelebrationSound() {
   tone({ freq: 1400, slide: 800, start: 1.5, length: 0.15, type: "square", volume: 0.07 }); // kdák na konec
 }
 
+// 🏆 Nový achievement: rychlé „cinkání“ nahoru a slavnostní tón
+function playAchievementSound() {
+  if (muted) return;
+  [784, 988, 1175, 1568, 1976].forEach((freq, i) =>
+    tone({ freq, start: i * 0.07, length: 0.18, type: "sine", volume: 0.22 }));
+  [523, 784, 1047].forEach((freq) =>
+    tone({ freq, start: 0.4, length: 1.2, type: "triangle", volume: 0.14 }));
+}
+
+// 🚪 Dvířka kurníku: dřevěné „vrrz“ a ťuknutí
+function playDoorSound() {
+  if (muted) return;
+  tone({ freq: 180, slide: 420, length: 0.35, type: "sawtooth", volume: 0.06 });
+  tone({ freq: 140, start: 0.38, length: 0.08, type: "square", volume: 0.12 });
+}
+
 function toggleMute() {
   muted = !muted;
   localStorage.setItem("slepice-ztlumeno", muted ? "1" : "0");

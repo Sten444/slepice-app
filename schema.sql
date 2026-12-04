@@ -9,6 +9,27 @@ CREATE TABLE IF NOT EXISTS eggs (
 );
 CREATE INDEX IF NOT EXISTS idx_eggs_day ON eggs(day);
 
+-- Odemčené achievementy. id je unikátní, takže každý jde získat jen jednou.
+-- Osobní mají v id i jméno (např. "ranni-ptace:dan"), roční i rok ("novy-rok-2027").
+CREATE TABLE IF NOT EXISTS achievements (
+  id TEXT PRIMARY KEY,
+  who TEXT,
+  unlocked_at TEXT NOT NULL DEFAULT (datetime('now')),
+  detail TEXT
+);
+
+-- Kurník: každé otevření a zavření je jeden řádek.
+-- time = čas, který zadal člověk (třeba otevřel v 6:15, ale zapsal to až v 7:00).
+CREATE TABLE IF NOT EXISTS coop (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  action TEXT NOT NULL,
+  day TEXT NOT NULL,
+  time TEXT NOT NULL,
+  who TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- Změny k už existující databázi (spouští se jen jednou, v konzoli D1):
 -- 2026-12-04: sloupec „kdo vejce zapsal“
--- ALTER TABLE eggs ADD COLUMN who TEXT;
+--   ALTER TABLE eggs ADD COLUMN who TEXT;
+-- 2026-12-04: tabulky achievements a coop (příkazy CREATE TABLE výše)

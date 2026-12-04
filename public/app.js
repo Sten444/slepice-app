@@ -93,6 +93,7 @@ pickEl.addEventListener("click", (event) => {
   profile = button.dataset.id;
   localStorage.setItem(PROFILE_KEY, profile);
   welcomeEl.hidden = true;
+  playToggleSound();
   updateProfileButton();
   messageEl.textContent = GREETING[profile];
   if (typeof afterState === "function") afterState();
@@ -217,6 +218,37 @@ function henReact() {
   bubbleTimer = setTimeout(() => (bubbleEl.hidden = true), 1400);
 }
 
+// ===== EASTER EGG: ťukni na slepici a ona řekne KVOK =====
+// Poprvé to navíc odemkne tajný odznak „Kvok!“ (zapisuje ho server).
+const KVOK = ["Kvok!", "Kvo-kvok!", "KVÓÓÓK!", "Neštípej!", "Lechtá to!", "Kvok kvok?"];
+henEl.addEventListener("click", async () => {
+  playKvokSound();
+  henEl.classList.remove("jump");
+  void henEl.offsetWidth;
+  henEl.classList.add("jump");
+  bubbleEl.textContent = KVOK[Math.floor(Math.random() * KVOK.length)];
+  bubbleEl.hidden = false;
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(() => (bubbleEl.hidden = true), 1400);
+
+  if (!profile || state.achievements.some((a) => a.id === `kvok:${profile}`)) return;
+  try {
+    const res = await fetch("/api/secret", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: "kvok", who: profile }),
+    });
+    if (res.ok) remember(await res.json());
+  } catch { /* bez internetu nevadí, zkusí se to příště */ }
+});
+
+// Jemné „tik“ pro tlačítka, která nemají vlastní zvuk
+document.addEventListener("click", (e) => {
+  if (e.target.closest(".tab, #btn-settings, #btn-profile, #btn-hall, #btn-coop, #coop-cancel, #settings-done, #place-go, .chips button, .stepper button")) {
+    playTapSound();
+  }
+});
+
 // ===== NEBE PODLE DENNÍ DOBY =====
 function updateSky() {
   const h = new Date().getHours() + new Date().getMinutes() / 60;
@@ -249,7 +281,7 @@ btnAdd.addEventListener("click", (event) => {
     playCelebrationSound();
     eggShower();
   } else {
-    playEggSound();
+    playEggSound(eggs[key]);
   }
   if (newRecord) messageEl.textContent = `🏆 Nový rekord! ${eggs[key]} vajec za den!`;
   sendEgg(1);
@@ -259,6 +291,7 @@ btnUndo.addEventListener("click", () => {
   const key = dayKey();
   if (!eggs[key]) return;          // pod nulu nejdeme
   eggs[key] -= 1;
+  playUndoSound();
   render();
   sendEgg(-1);
 });
@@ -370,6 +403,7 @@ function showNextPopup() {
 }
 
 document.getElementById("unlock-ok").addEventListener("click", () => {
+  playKvokSound();
   unlockEl.hidden = true;
   setTimeout(showNextPopup, 250);  // další odznak ve frontě
 });

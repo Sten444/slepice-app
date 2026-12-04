@@ -16,6 +16,7 @@ const ACHIEVEMENTS = [
 
   { id: "ranni-ptace", icon: "🌅", name: "Ranní ptáče", desc: "Zapsat vejce mezi 4:00 a 6:30", type: "personal", secret: true },
   { id: "patek-13", icon: "🐈‍⬛", name: "Pátek třináctého", desc: "Zapsat vejce v pátek 13.", type: "personal" },
+  { id: "kvok", icon: "🐔", name: "Kvok!", desc: "Ťuknout na slepici v hlavičce. Řekla ti KVOK.", type: "personal", secret: true },
   { id: "ups-mistr", icon: "🙈", name: "Ups mistr", desc: "10× ťuknout na „Ups, o jedno míň“", type: "personal" },
 
   { id: "celkem-100", icon: "💯", name: "Stovka", desc: "100 vajec celkem", type: "team", goal: 100 },

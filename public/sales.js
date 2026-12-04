@@ -124,7 +124,7 @@ saleCount.addEventListener("input", updateSaleButton);
 salePrice.addEventListener("input", () => { salePriceTouched = true; updateSaleButton(); });
 document.getElementById("seg-paid").addEventListener("click", (e) => {
   const b = e.target.closest("button");
-  if (b) { salePaid = b.dataset.v; updateSaleButton(); }
+  if (b) { salePaid = b.dataset.v; playToggleSound(); updateSaleButton(); }
 });
 
 saleAdd.addEventListener("click", async () => {
@@ -136,16 +136,22 @@ saleAdd.addEventListener("click", async () => {
   const ok = await sendSale({ action: "add", day: dayKey(), buyer, count, price, paid: salePaid === "1" });
   if (ok) {
     saleBuyer.value = "";
-    playEggSound();
+    playCoinSound();
   }
 });
 
 // Dlužníci a historie: jedno „poslouchání“ na celou kartu
 document.getElementById("sale-debts").addEventListener("click", (e) => {
   const b = e.target.closest("[data-pay]");
-  if (b && confirm(`${b.dataset.pay} zaplatil/a všechno, co dlužil/a?`)) sendSale({ action: "pay", buyer: b.dataset.pay });
+  if (b && confirm(`${b.dataset.pay} zaplatil/a všechno, co dlužil/a?`)) {
+    playPaySound();
+    sendSale({ action: "pay", buyer: b.dataset.pay });
+  }
 });
 document.getElementById("sale-history").addEventListener("click", (e) => {
   const b = e.target.closest("[data-del]");
-  if (b && confirm("Smazat tenhle prodej?")) sendSale({ action: "delete", id: Number(b.dataset.del) });
+  if (b && confirm("Smazat tenhle prodej?")) {
+    playDeleteSound();
+    sendSale({ action: "delete", id: Number(b.dataset.del) });
+  }
 });

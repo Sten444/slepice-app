@@ -105,7 +105,7 @@ document.getElementById("coop-confirm").addEventListener("click", async () => {
   // hned ukážeme změnu (dvířka se pohnou) a pak uložíme do databáze
   state.coop = body;
   renderCoop(state.coop);
-  playDoorSound();
+  playDoorSound(action === "open");
   try {
     const res = await fetch("/api/coop", {
       method: "POST",

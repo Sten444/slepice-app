@@ -72,6 +72,17 @@ export async function checkAchievements(env, { day, delta, who }) {
   }
 }
 
+// ===== TAJNÉ ODZNAKY za objevení easter eggu v appce =====
+// Telefon jen řekne „našel jsem kvok“. Povolené jsou jen id z tohohle seznamu.
+const SECRETS = ["kvok"];
+export async function unlockSecret(env, id, who) {
+  if (!SECRETS.includes(id) || !who) return false;
+  await env.DB
+    .prepare("INSERT OR IGNORE INTO achievements (id, who) VALUES (?, ?)")
+    .bind(`${id}:${who}`, who).run();
+  return true;
+}
+
 // ===== Pomocníci s datem =====
 const DAY = 24 * 60 * 60 * 1000;
 

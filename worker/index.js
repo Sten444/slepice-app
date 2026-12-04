@@ -3,7 +3,7 @@
 // a pošle zpátky odpověď (response). Běží jen pro adresy /api/...
 // Všechno ostatní (HTML, CSS, ikony) posílá Cloudflare rovnou ze složky public.
 
-import { checkAchievements } from "./achievements.js";
+import { checkAchievements, unlockSecret } from "./achievements.js";
 
 // Kdo smí zapisovat vejce (stejné id jako v public/characters.js)
 const PEOPLE = ["monca", "emilka", "dan"];
@@ -59,6 +59,14 @@ export default {
       await env.DB
         .prepare("INSERT INTO coop (action, day, time, who) VALUES (?, ?, ?, ?)")
         .bind(action, day, time, who).run();
+      return json(await loadState(env));
+    }
+
+    // POST /api/secret → objevený easter egg (třeba ťuknutí na slepici)
+    if (url.pathname === "/api/secret" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const who = PEOPLE.includes(body.who) ? body.who : null;
+      if (!(await unlockSecret(env, body.id, who))) return json({ error: "Špatná data" }, 400);
       return json(await loadState(env));
     }
 

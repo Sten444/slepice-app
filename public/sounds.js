@@ -2,68 +2,177 @@
 // Nepoužíváme žádné zvukové soubory. Zvuky „syntetizujeme“ přímo v prohlížeči
 // přes Web Audio API: oscilátor vyrábí tón a „gain“ řídí hlasitost.
 // Výhoda: nic se nestahuje, funguje to i offline a nikdo nemá práva na zvuk.
+//
+// Aby zvuky netrhaly uši:
+// - jen měkké vlny (sine = čistý tón, triangle = jako flétna), žádné ostré „square“,
+// - všechno jde přes filtr, který ubere pronikavé výšky, a přes „kompresor“,
+//   který srovná hlasitost (nic nevybouchne nahlas),
+// - tóny jsou z pentatoniky: 5 tónů, které spolu zní hezky vždycky.
 
 let audio = null;            // AudioContext vytvoříme až po prvním kliknutí (vyžadují to mobily)
+let master = null;           // společná „výstupní cesta“ všech zvuků
 let muted = localStorage.getItem("slepice-ztlumeno") === "1";
 
 function ctx() {
-  if (!audio) audio = new AudioContext();
+  if (!audio) {
+    audio = new AudioContext();
+    const soft = audio.createBiquadFilter();       // ubere ostré výšky
+    soft.type = "lowpass";
+    soft.frequency.value = 4500;
+    const comp = audio.createDynamicsCompressor(); // srovná hlasitost
+    comp.threshold.value = -18;
+    comp.ratio.value = 4;
+    master = audio.createGain();
+    master.gain.value = 0.8;
+    master.connect(soft).connect(comp).connect(audio.destination);
+  }
   if (audio.state === "suspended") audio.resume();
   return audio;
 }
 
-// Zahraje jeden tón: frekvence (Hz), začátek, délka, tvar vlny, hlasitost
-// "slide" = frekvence, na kterou tón sklouzne (pro efekt „pok“ nebo „kdák“)
-function tone({ freq, start = 0, length = 0.15, type = "sine", volume = 0.3, slide }) {
+// Pentatonika C dur přes tři oktávy (Hz): C D E G A
+const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760, 2093, 2349, 2637];
+
+// Jeden tón: frekvence, začátek, délka, tvar vlny, hlasitost,
+// slide = na jakou frekvenci sklouzne, attack = jak rychle naběhne
+function tone({ freq, start = 0, length = 0.2, type = "sine", volume = 0.2, slide, attack = 0.008 }) {
   const ac = ctx();
   const t = ac.currentTime + start;
   const osc = ac.createOscillator();
   const gain = ac.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, t);
-  if (slide) osc.frequency.exponentialRampToValueAtTime(slide, t + length);
-  // rychlý náběh a plynulé doznění, aby zvuk necvakal
+  if (slide) osc.frequency.exponentialRampToValueAtTime(slide, t + length * 0.8);
+  // plynulý náběh a dlouhé měkké doznění, aby nic necvakalo
   gain.gain.setValueAtTime(0.0001, t);
-  gain.gain.exponentialRampToValueAtTime(volume, t + 0.01);
+  gain.gain.exponentialRampToValueAtTime(volume, t + attack);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
-  osc.connect(gain).connect(ac.destination);
+  osc.connect(gain).connect(master);
   osc.start(t);
-  osc.stop(t + length + 0.02);
+  osc.stop(t + length + 0.05);
 }
 
-// 🥚 Každé vejce: „pok“ + krátké „kdák“
-function playEggSound() {
-  if (muted) return;
-  tone({ freq: 500, slide: 1100, length: 0.08, volume: 0.35 });                         // pok
-  tone({ freq: 900, slide: 600, start: 0.1, length: 0.09, type: "square", volume: 0.08 }); // kd
-  tone({ freq: 1200, slide: 700, start: 0.2, length: 0.12, type: "square", volume: 0.08 }); // ák
+// Zvonek / xylofon: základní tón + jemné vyšší „alikvoty“ = kovový třpyt
+function bell(freq, start = 0, volume = 0.14, length = 0.9) {
+  tone({ freq, start, length, volume });
+  tone({ freq: freq * 2, start, length: length * 0.5, volume: volume * 0.35 });
+  tone({ freq: freq * 3.01, start, length: length * 0.25, volume: volume * 0.12 });
 }
 
-// 🎉 Desáté vejce: vzestupná fanfára a závěrečný akord
-function playCelebrationSound() {
-  if (muted) return;
-  const notes = [523, 659, 784, 1047]; // C, E, G, vysoké C
-  notes.forEach((freq, i) => tone({ freq, start: i * 0.12, length: 0.2, type: "triangle", volume: 0.3 }));
-  [523, 659, 784, 1047].forEach((freq) =>
-    tone({ freq, start: 0.55, length: 0.9, type: "triangle", volume: 0.15 }));
-  tone({ freq: 1400, slide: 800, start: 1.5, length: 0.15, type: "square", volume: 0.07 }); // kdák na konec
+// Šum (jako „šššš“) přes filtr: dřevo, proutí, šustění
+function noise({ start = 0, length = 0.05, freq = 1500, q = 1, volume = 0.15, type = "bandpass" }) {
+  const ac = ctx();
+  const t = ac.currentTime + start;
+  const buffer = ac.createBuffer(1, Math.ceil(ac.sampleRate * length), ac.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+  const src = ac.createBufferSource();
+  src.buffer = buffer;
+  const filter = ac.createBiquadFilter();
+  filter.type = type;
+  filter.frequency.value = freq;
+  filter.Q.value = q;
+  const gain = ac.createGain();
+  gain.gain.value = volume;
+  src.connect(filter).connect(gain).connect(master);
+  src.start(t);
 }
 
-// 🏆 Nový achievement: rychlé „cinkání“ nahoru a slavnostní tón
-function playAchievementSound() {
-  if (muted) return;
-  [784, 988, 1175, 1568, 1976].forEach((freq, i) =>
-    tone({ freq, start: i * 0.07, length: 0.18, type: "sine", volume: 0.22 }));
-  [523, 784, 1047].forEach((freq) =>
-    tone({ freq, start: 0.4, length: 1.2, type: "triangle", volume: 0.14 }));
-}
+// Všechny zvuky jdou přes tuhle bránu: když je ztlumeno, nehraje nic
+const play = (fn) => (...args) => { if (!muted) fn(...args); };
 
-// 🚪 Dvířka kurníku: dřevěné „vrrz“ a ťuknutí
-function playDoorSound() {
-  if (muted) return;
-  tone({ freq: 180, slide: 420, length: 0.35, type: "sawtooth", volume: 0.06 });
-  tone({ freq: 140, start: 0.38, length: 0.08, type: "square", volume: 0.12 });
-}
+// 🥚 Vejce do košíku: měkké „plop“ + ťuk o proutí.
+// Každé další vejce dne je o tón výš, takže snůška hraje melodii.
+const playEggSound = play((count = 1) => {
+  const note = SCALE[(Math.max(1, count) - 1) % 10];
+  tone({ freq: note * 0.75, slide: note * 0.5, length: 0.14, volume: 0.25 });   // plop
+  bell(note, 0.05, 0.09, 0.45);                                                 // cink
+  noise({ start: 0.04, length: 0.03, freq: 2400, q: 2, volume: 0.06 });         // proutí
+});
+
+// 🙈 Ups: stejný plop, jen pozpátku (dolů)
+const playUndoSound = play(() => {
+  tone({ freq: 520, slide: 260, length: 0.18, volume: 0.18 });
+  tone({ freq: 390, slide: 200, start: 0.08, length: 0.2, volume: 0.1 });
+});
+
+// 👆 Ťuknutí (záložky, tlačítka): sotva slyšitelné „tik“ jako kapka
+const playTapSound = play(() => {
+  tone({ freq: 1400, slide: 900, length: 0.06, volume: 0.07 });
+});
+
+// 🔘 Přepínač v Nastavení: dvě kapky nahoru
+const playToggleSound = play(() => {
+  tone({ freq: 660, slide: 880, length: 0.08, volume: 0.1 });
+  tone({ freq: 990, slide: 1320, start: 0.06, length: 0.09, volume: 0.08 });
+});
+
+// 🎉 Desáté vejce / rekord: xylofon nahoru a třpytivý akord
+const playCelebrationSound = play(() => {
+  [0, 2, 4, 5, 7, 9].forEach((s, i) => bell(SCALE[s], i * 0.08, 0.12, 0.6));
+  [5, 7, 9].forEach((s) => bell(SCALE[s], 0.55, 0.07, 1.6));
+});
+
+// 🏆 Nový odznak: hrací skříňka (pomalé zvonky) a teplý akord pod tím
+const playAchievementSound = play(() => {
+  [4, 6, 7, 9, 11].forEach((s, i) => bell(SCALE[s], i * 0.11, 0.11, 1.1));
+  [523, 659, 784].forEach((f) => tone({ freq: f / 2, start: 0.5, length: 1.6, type: "triangle", volume: 0.06, attack: 0.15 }));
+});
+
+// 🚪 Dvířka kurníku: dřevěné „klap“. Otevřít = dva ťuky nahoru, zavřít = dolů a cvaknutí zámku
+const playDoorSound = play((open = true) => {
+  const thunk = (start, f) => {
+    tone({ freq: f, slide: f * 0.6, start, length: 0.12, volume: 0.3 });
+    noise({ start, length: 0.05, freq: f * 4, q: 1.5, volume: 0.12 });
+  };
+  if (open) { thunk(0, 180); thunk(0.14, 240); bell(SCALE[3], 0.3, 0.05, 0.5); }
+  else { thunk(0, 240); thunk(0.14, 160); tone({ freq: 2200, slide: 1800, start: 0.32, length: 0.04, volume: 0.06 }); }
+});
+
+// 🪙 Prodej: dvě mince „ka-čink“
+const playCoinSound = play(() => {
+  bell(1976, 0, 0.09, 0.3);
+  bell(2637, 0.08, 0.1, 0.7);
+});
+
+// 💰 Zaplaceno: hrstka mincí
+const playPaySound = play(() => {
+  [0, 0.06, 0.13, 0.19].forEach((t, i) => bell([1976, 2349, 2637, 3136][i], t, 0.07, 0.5));
+});
+
+// 🗑️ Smazání: krátké „fff“ dolů
+const playDeleteSound = play(() => {
+  noise({ length: 0.18, freq: 900, q: 0.7, volume: 0.1, type: "lowpass" });
+  tone({ freq: 400, slide: 220, length: 0.15, volume: 0.08 });
+});
+
+// 🐔 KVOK: slepičí „kvo-kvo-kvóóók“. Tón pro hlas proženeme filtrem,
+// který zdůrazní „samohlásku“ (jako když člověk řekne „o“).
+const playKvokSound = play(() => {
+  const ac = ctx();
+  const cluck = (start, from, peak, length, volume) => {
+    const t = ac.currentTime + start;
+    const osc = ac.createOscillator();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(from, t);
+    osc.frequency.exponentialRampToValueAtTime(peak, t + length * 0.35);
+    osc.frequency.exponentialRampToValueAtTime(from * 0.9, t + length);
+    const vowel = ac.createBiquadFilter();       // „o“
+    vowel.type = "bandpass";
+    vowel.frequency.value = 900;
+    vowel.Q.value = 2.5;
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(volume, t + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    osc.connect(vowel).connect(gain).connect(master);
+    osc.start(t);
+    osc.stop(t + length + 0.05);
+  };
+  cluck(0, 420, 560, 0.09, 0.5);
+  cluck(0.13, 430, 580, 0.09, 0.5);
+  cluck(0.28, 460, 820, 0.32, 0.6);
+});
 
 function toggleMute() {
   muted = !muted;

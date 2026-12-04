@@ -31,6 +31,7 @@ async function saveSetting(key, value) {
 
 // Přepínače „Ano | Ne“: zvýrazní tlačítko, které odpovídá hodnotě
 function setSeg(id, value) {
+  // (zvuk přepínače hraje jen kliknutí, ne překreslení)
   document.querySelectorAll(`#${id} button`).forEach((b) =>
     b.classList.toggle("is-on", b.dataset.v === value));
 }
@@ -75,6 +76,7 @@ document.getElementById("settings-done").addEventListener("click", () => {
 document.getElementById("seg-place").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
+  playToggleSound();
   if (b.dataset.v === "cz") {
     placeSearchEl.hidden = true;
     saveSetting("place", "");
@@ -102,6 +104,7 @@ async function searchPlace() {
       const b = e.target.closest("button");
       if (!b) return;
       const p = found[b.dataset.i];
+      playToggleSound();
       placeSearchEl.hidden = true;
       placeResults.innerHTML = "";
       placeInput.value = "";
@@ -122,7 +125,7 @@ function escapeHtml(t) {
 // --- Prodej vajec ---
 document.getElementById("seg-sales").addEventListener("click", (e) => {
   const b = e.target.closest("button");
-  if (b) saveSetting("sales", b.dataset.v);
+  if (b) { playToggleSound(); saveSetting("sales", b.dataset.v); }
 });
 
 // --- Zvuk (jen tenhle telefon) ---
@@ -130,6 +133,7 @@ document.getElementById("seg-sound").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   if ((b.dataset.v === "0") !== muted) toggleMute();
+  playToggleSound();     // při vypnutí už nezazní, při zapnutí jako ukázka
   renderSettings();
 });
 

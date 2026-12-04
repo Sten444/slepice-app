@@ -29,7 +29,7 @@ async function sendEgg(delta) {
     const res = await fetch("/api/eggs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ day: dayKey(), delta }),
+      body: JSON.stringify({ day: dayKey(), delta, who: profile }),
     });
     if (!res.ok) throw new Error(res.status);
     remember((await res.json()).days);
@@ -57,6 +57,44 @@ const messageEl = document.getElementById("message");
 const chartEl = document.getElementById("chart");
 const btnAdd = document.getElementById("btn-add");
 const btnUndo = document.getElementById("btn-undo");
+
+// ===== PROFIL: kdo drží tenhle telefon =====
+// Uloží se do telefonu, takže se appka ptá jen poprvé.
+const PROFILE_KEY = "slepice-profil";
+let profile = localStorage.getItem(PROFILE_KEY); // "monca" | "emilka" | "dan" | null
+const GREETING = { monca: "Ahoj Mončo! 👋", emilka: "Ahoj Emilko! 👋", dan: "Ahoj Dane! 👋" };
+
+const welcomeEl = document.getElementById("welcome");
+const pickEl = document.getElementById("pick");
+const btnProfile = document.getElementById("btn-profile");
+
+function showWelcome() {
+  // Pro každou postavičku jedno tlačítko s obrázkem, jménem a rolí
+  pickEl.innerHTML = Object.entries(CHARACTERS).map(([id, c]) => `
+    <button data-id="${id}" class="${id === profile ? "is-me" : ""}">
+      ${characterSVG(id)}
+      <strong>${c.name}</strong>
+      <small>${c.role}</small>
+    </button>
+  `).join("");
+  welcomeEl.hidden = false;
+}
+
+// Jeden posluchač na celý výběr: zjistí, na které tlačítko se ťuklo
+pickEl.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  profile = button.dataset.id;
+  localStorage.setItem(PROFILE_KEY, profile);
+  welcomeEl.hidden = true;
+  updateProfileButton();
+  messageEl.textContent = GREETING[profile];
+});
+
+function updateProfileButton() {
+  btnProfile.innerHTML = profile ? characterSVG(profile, true) : "❔";
+}
+btnProfile.addEventListener("click", showWelcome);
 
 // ===== 3) VTIPNÉ HLÁŠKY podle dnešního počtu =====
 function messageFor(count) {
@@ -167,6 +205,8 @@ updateSoundButton();
 // Hned po načtení: ukážeme kopii a stáhneme čerstvá data
 render();
 loadEggs();
+updateProfileButton();
+if (!profile) showWelcome();   // poprvé: „Kdo jsi?“
 
 // Když se appka znovu otevře (přepnutí z jiné appky), načteme novinky,
 // třeba vejce, která mezitím zapsala teta

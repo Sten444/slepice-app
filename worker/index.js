@@ -3,6 +3,9 @@
 // a pošle zpátky odpověď (response). Běží jen pro adresy /api/...
 // Všechno ostatní (HTML, CSS, ikony) posílá Cloudflare rovnou ze složky public.
 
+// Kdo smí zapisovat vejce (stejné id jako v public/characters.js)
+const PEOPLE = ["monca", "emilka", "dan"];
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -16,6 +19,8 @@ export default {
     if (url.pathname === "/api/eggs" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       const { day, delta } = body;
+      // Kdo vejce zapsal. Neznámé jméno uložíme jako prázdné (null).
+      const who = PEOPLE.includes(body.who) ? body.who : null;
 
       // Kontrola vstupu: nikdy nevěř tomu, co přijde zvenku
       if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || (delta !== 1 && delta !== -1)) {
@@ -32,8 +37,8 @@ export default {
 
       // ? jsou „místa na hodnoty“. Hodnoty dosadí bind(), je to ochrana proti útokům (SQL injection)
       await env.DB
-        .prepare("INSERT INTO eggs (day, delta) VALUES (?, ?)")
-        .bind(day, delta).run();
+        .prepare("INSERT INTO eggs (day, delta, who) VALUES (?, ?, ?)")
+        .bind(day, delta, who).run();
 
       return json(await loadDays(env));
     }

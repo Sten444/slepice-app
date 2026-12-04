@@ -25,6 +25,8 @@
 
     <!-- HLAVIČKA -->
     <header class="header">
+      <!-- Kdo jsem: ťuknutím se dá profil změnit -->
+      <button class="btn-profile" id="btn-profile" aria-label="Změnit profil"></button>
       <button class="btn-sound" id="btn-sound" aria-label="Vypnout zvuk">🔊</button>
       <div class="hen" aria-hidden="true">🐔</div>
       <h1>Slepičí počítadlo</h1>
@@ -64,7 +66,18 @@
 
   </main>
 
+  <!-- UVÍTÁNÍ „Kdo jsi?“: ukáže se při prvním otevření nebo po ťuknutí na profil -->
+  <div class="welcome" id="welcome" hidden>
+    <div class="welcome-box">
+      <h2>Kdo jsi? 🐔</h2>
+      <p>Vyber se, ať slepice ví, komu poděkovat.</p>
+      <!-- Tři karty postaviček vloží JavaScript -->
+      <div class="pick" id="pick"></div>
+    </div>
+  </div>
+
   <!-- JavaScript načítáme až na konci, kdy už stránka existuje -->
+  <script src="characters.js"></script>
   <script src="sounds.js"></script>
   <script src="app.js"></script>
 </body>

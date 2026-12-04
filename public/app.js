@@ -101,3 +101,8 @@ function flyEgg(x, y) {
 
 // Hned po načtení stránky všechno vykreslíme
 render();
+
+// ===== 7) PWA: zaregistrujeme service worker (sw.js) =====
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js");
+}

@@ -4,7 +4,7 @@
     {
       "name": "slepice",
       "runtimeExecutable": "C:\\Users\\claude agent\\nodejs\\node.exe",
-      "runtimeArgs": ["dev-server.mjs"],
+      "runtimeArgs": ["tools/dev-server.mjs"],
       "port": 4402
     }
   ]

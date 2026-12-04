@@ -1,0 +1,11 @@
+// Nastavení pro Cloudflare Workers: říká, jak se appka jmenuje a co má nasadit.
+{
+  // Jméno appky. Z něj vznikne adresa slepice-app.munsterdan.workers.dev
+  "name": "slepice-app",
+  // Verze „pravidel“ Cloudflare, se kterou appku stavíme
+  "compatibility_date": "2026-12-01",
+  // Statické soubory (HTML, CSS, JS, ikony) bere ze složky public
+  "assets": {
+    "directory": "./public"
+  }
+}

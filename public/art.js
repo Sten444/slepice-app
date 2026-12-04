@@ -91,6 +91,11 @@ const SPRITE = `
       <path d="M2.5 10.5H21.5L19.3 20.5H4.7Z" fill="#f4b63c"/>
       <path d="M9 10.5V20.5M15 10.5V20.5M3.5 15.3H20.5" stroke-width="1.6"/>
     </symbol>
+    <symbol id="i-note" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M9 17.5V5.5L19 3.5V15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+      <ellipse cx="6.5" cy="17.8" rx="3.2" ry="2.5" transform="rotate(-20 6.5 17.8)"/>
+      <ellipse cx="16.5" cy="15.3" rx="3.2" ry="2.5" transform="rotate(-20 16.5 15.3)"/>
+    </symbol>
     <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
       <path d="M10.3 2.5H13.7L14.3 5.2 16.4 6.4 19 5.5 20.7 8.5 18.7 10.3V13.7L20.7 15.5 19 18.5 16.4 17.6 14.3 18.8 13.7 21.5H10.3L9.7 18.8 7.6 17.6 5 18.5 3.3 15.5 5.3 13.7V10.3L3.3 8.5 5 5.5 7.6 6.4 9.7 5.2Z" fill="#f4b63c"/>
       <circle cx="12" cy="12" r="3.2" fill="#fffaf0"/>

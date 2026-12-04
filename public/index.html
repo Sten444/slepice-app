@@ -96,6 +96,8 @@
       <!-- Dřevěná cedule s názvem -->
       <div class="sign">
         <h1>Slepičí počítadlo</h1>
+        <!-- psst… tajemství vyřezané do dřeva -->
+        <button class="secret-note" id="secret-note" aria-label="Tajemství"><svg viewBox="0 0 24 24"><use href="#i-note"/></svg></button>
         <p class="subtitle">12 holek, jedna parta</p>
       </div>
     </header>
@@ -138,12 +140,6 @@
       </div>
     </section>
 
-    <!-- DALŠÍ ACHIEVEMENT: lišta a vstup do Síně slávy -->
-    <button class="card goal" id="btn-hall">
-      <span class="goal-text" id="goal-text">Další odznak…</span>
-      <span class="goal-bar"><span id="goal-fill"></span></span>
-      <span class="goal-link"><svg class="ico"><use href="#i-trophy"/></svg> Síň slávy ›</span>
-    </button>
 
     </div>
 
@@ -238,7 +234,14 @@
     </div>
 
     <!-- ===== STRÁNKA 3: SÍŇ SLÁVY (obsah kreslí achievements.js) ===== -->
-    <div class="page" data-page="hall" id="hall-body" hidden></div>
+    <div class="page" data-page="hall" hidden>
+      <!-- DALŠÍ ODZNAK: kolik vajec zbývá do dalšího milníku -->
+      <div class="card goal">
+        <span class="goal-text" id="goal-text">Další odznak…</span>
+        <span class="goal-bar"><span id="goal-fill"></span></span>
+      </div>
+      <div class="hall-body" id="hall-body"></div>
+    </div>
 
   </main>
 

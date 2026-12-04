@@ -74,7 +74,7 @@ export async function checkAchievements(env, { day, delta, who }) {
 
 // ===== TAJNÉ ODZNAKY za objevení easter eggu v appce =====
 // Telefon jen řekne „našel jsem kvok“. Povolené jsou jen id z tohohle seznamu.
-const SECRETS = ["kvok"];
+const SECRETS = ["kvok", "nota"];
 export async function unlockSecret(env, id, who) {
   if (!SECRETS.includes(id) || !who) return false;
   await env.DB

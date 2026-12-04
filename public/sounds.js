@@ -81,13 +81,43 @@ function noise({ start = 0, length = 0.05, freq = 1500, q = 1, volume = 0.15, ty
 // Všechny zvuky jdou přes tuhle bránu: když je ztlumeno, nehraje nic
 const play = (fn) => (...args) => { if (!muted) fn(...args); };
 
-// 🥚 Vejce do košíku: měkké „plop“ + ťuk o proutí.
-// Každé další vejce dne je o tón výš, takže snůška hraje melodii.
+// ===== PÍSNIČKA „Starý farmář farmu měl, ijá ijá jó“ =====
+// Lidová písnička (Old MacDonald), volně k použití.
+// Úvodní věta má přesně 12 tónů = jeden tón na každou z 12 slepic.
+// Tóny (Hz): C5 = 523, D5 = 587, E5 = 659, G4 = 392, A4 = 440
+const C5 = 523, D5 = 587, E5 = 659, G4 = 392, A4 = 440;
+// [tón, délka v dobách]: Sta-rý far-már far-mu měl, i-já i-já jó
+const FARM_LINE = [[C5, 1], [C5, 1], [C5, 1], [G4, 1], [A4, 1], [A4, 1], [G4, 2],
+                   [E5, 1], [E5, 1], [D5, 1], [D5, 1], [C5, 3]];
+
+// Jedna nota písničky: dřevěný xylofon (zvonek + teplý spodní tón)
+function songNote(freq, start, beats = 1, beat = 0.3) {
+  bell(freq, start, 0.13, 0.35 + beats * beat);
+  tone({ freq: freq / 2, start, length: 0.2 + beats * beat * 0.6, type: "triangle", volume: 0.07 });
+}
+
+// Zahraje seznam not za sebou, vrátí, kolik to trvalo (v sekundách)
+function playLine(line, start = 0, beat = 0.3) {
+  let t = start;
+  for (const [freq, beats] of line) { songNote(freq, t, beats, beat); t += beats * beat; }
+  return t;
+}
+
+// 🥚 Vejce do košíku: měkké „plop“, ťuk o proutí a DALŠÍ TÓN PÍSNIČKY.
+// 1. vejce dne = 1. tón, 2. vejce = 2. tón… 12. vejce dohraje větu.
 const playEggSound = play((count = 1) => {
-  const note = SCALE[(Math.max(1, count) - 1) % 10];
-  tone({ freq: note * 0.75, slide: note * 0.5, length: 0.14, volume: 0.25 });   // plop
-  bell(note, 0.05, 0.09, 0.45);                                                 // cink
-  noise({ start: 0.04, length: 0.03, freq: 2400, q: 2, volume: 0.06 });         // proutí
+  const [note] = FARM_LINE[(Math.max(1, count) - 1) % FARM_LINE.length];
+  tone({ freq: 300, slide: 150, length: 0.12, volume: 0.2 });                   // plop
+  noise({ start: 0.03, length: 0.03, freq: 2400, q: 2, volume: 0.05 });         // proutí
+  songNote(note, 0.04, 2);                                                      // tón písničky
+});
+
+// 🎶 Plný kurník (12. vejce): celá věta pěkně vcelku jako odměna
+const playFarmLine = play(() => playLine(FARM_LINE, 0, 0.24));
+
+// ✨ Třpytka navíc (10. vejce, rekord): rychlé cinknutí nahoru
+const playSparkle = play(() => {
+  [9, 10, 11, 12].forEach((s, i) => bell(SCALE[s], i * 0.05, 0.05, 0.4));
 });
 
 // 🙈 Ups: stejný plop, jen pozpátku (dolů)
@@ -148,31 +178,54 @@ const playDeleteSound = play(() => {
 
 // 🐔 KVOK: slepičí „kvo-kvo-kvóóók“. Tón pro hlas proženeme filtrem,
 // který zdůrazní „samohlásku“ (jako když člověk řekne „o“).
-const playKvokSound = play(() => {
+function cluck(start, from, peak, length, volume) {
   const ac = ctx();
-  const cluck = (start, from, peak, length, volume) => {
-    const t = ac.currentTime + start;
-    const osc = ac.createOscillator();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(from, t);
-    osc.frequency.exponentialRampToValueAtTime(peak, t + length * 0.35);
-    osc.frequency.exponentialRampToValueAtTime(from * 0.9, t + length);
-    const vowel = ac.createBiquadFilter();       // „o“
-    vowel.type = "bandpass";
-    vowel.frequency.value = 900;
-    vowel.Q.value = 2.5;
-    const gain = ac.createGain();
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(volume, t + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
-    osc.connect(vowel).connect(gain).connect(master);
-    osc.start(t);
-    osc.stop(t + length + 0.05);
-  };
+  const t = ac.currentTime + start;
+  const osc = ac.createOscillator();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(from, t);
+  osc.frequency.exponentialRampToValueAtTime(peak, t + length * 0.35);
+  osc.frequency.exponentialRampToValueAtTime(from * 0.9, t + length);
+  const vowel = ac.createBiquadFilter();       // „o“
+  vowel.type = "bandpass";
+  vowel.frequency.value = 900;
+  vowel.Q.value = 2.5;
+  const gain = ac.createGain();
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(volume, t + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+  osc.connect(vowel).connect(gain).connect(master);
+  osc.start(t);
+  osc.stop(t + length + 0.05);
+}
+const playKvokSound = play(() => {
   cluck(0, 420, 560, 0.09, 0.5);
   cluck(0.13, 430, 580, 0.09, 0.5);
   cluck(0.28, 460, 820, 0.32, 0.6);
 });
+
+// 🎵 TAJNÁ NOTA: celá sloka i se slepicemi
+// „Starý farmář farmu měl, ijá ijá jó, a na farmě slepice měl, ijá ijá jó,
+//  tady kvok kvok, tam kvok kvok… Starý farmář farmu měl, ijá ijá jó!“
+// Vrací délku písničky v sekundách (aby appka věděla, kdy skončila).
+function playSecretSong() {
+  if (muted) return 0;
+  const beat = 0.28;
+  let t = playLine(FARM_LINE, 0.1, beat);
+  t = playLine(FARM_LINE, t + beat, beat);
+  // „tady kvok kvok, tam kvok kvok“: G G (with a) + dvě kvoknutí + C (here)
+  for (let i = 0; i < 2; i++) {
+    t = playLine([[G4, 1], [G4, 1]], t, beat);
+    cluck(t, 430, 600, 0.12, 0.55);
+    cluck(t + beat, 440, 640, 0.12, 0.55);
+    t = playLine([[C5, 1]], t + beat * 2, beat) + beat;
+  }
+  t = playLine(FARM_LINE, t, beat);
+  // na konec slavnostní akord a jedno pořádné KVÓÓÓK
+  [C5, E5, 784].forEach((f) => bell(f, t, 0.08, 1.4));
+  cluck(t + 0.25, 460, 820, 0.35, 0.6);
+  return t + 1;
+}
 
 function toggleMute() {
   muted = !muted;

@@ -208,10 +208,11 @@ const PHRASES = [
 ];
 let bubbleTimer;
 
-function henReact() {
+function henReact(dance = false) {
   henEl.classList.remove("jump");
   void henEl.offsetWidth;          // restart animace
   henEl.classList.add("jump");
+  if (dance) return;               // při písničce jen poskočí, text řídí písnička
   bubbleEl.textContent = PHRASES[Math.floor(Math.random() * PHRASES.length)];
   bubbleEl.hidden = false;
   clearTimeout(bubbleTimer);
@@ -231,20 +232,48 @@ henEl.addEventListener("click", async () => {
   clearTimeout(bubbleTimer);
   bubbleTimer = setTimeout(() => (bubbleEl.hidden = true), 1400);
 
-  if (!profile || state.achievements.some((a) => a.id === `kvok:${profile}`)) return;
+  findSecret("kvok");
+});
+
+// Objevený easter egg: server zapíše tajný odznak (jen poprvé pro každého)
+async function findSecret(id) {
+  if (!profile || state.achievements.some((a) => a.id === `${id}:${profile}`)) return;
   try {
     const res = await fetch("/api/secret", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: "kvok", who: profile }),
+      body: JSON.stringify({ id, who: profile }),
     });
     if (res.ok) remember(await res.json());
   } catch { /* bez internetu nevadí, zkusí se to příště */ }
+}
+
+// ===== EASTER EGG 2: tajná nota vyřezaná do cedule =====
+// Zahraje celou sloku a slepice k tomu „zpívá“ v bublině.
+const LYRICS = [
+  [0, "Starý farmář farmu měl…"], [3.6, "ijá ijá jó! 🎶"],
+  [4.6, "A na farmě slepice měl…"], [8.0, "ijá ijá jó!"],
+  [9.0, "Tady kvok kvok…"], [10.4, "…tam kvok kvok!"],
+  [11.8, "Starý farmář farmu měl…"], [15.2, "IJÁ IJÁ JÓ! 🐔"],
+];
+let songPlaying = false;
+document.getElementById("secret-note").addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (songPlaying) return;
+  const length = playSecretSong();
+  if (!length) { bubbleEl.textContent = "Zapni si zvuk 🔇"; bubbleEl.hidden = false; return; }
+  songPlaying = true;
+  clearTimeout(bubbleTimer);
+  for (const [at, text] of LYRICS) {
+    setTimeout(() => { bubbleEl.textContent = text; bubbleEl.hidden = false; henReact(true); }, at * 1000);
+  }
+  setTimeout(() => { bubbleEl.hidden = true; songPlaying = false; }, length * 1000 + 600);
+  findSecret("nota");
 });
 
 // Jemné „tik“ pro tlačítka, která nemají vlastní zvuk
 document.addEventListener("click", (e) => {
-  if (e.target.closest(".tab, #btn-settings, #btn-profile, #btn-hall, #btn-coop, #coop-cancel, #settings-done, #place-go, .chips button, .stepper button")) {
+  if (e.target.closest(".tab, #btn-settings, #btn-profile, #btn-coop, #coop-cancel, #settings-done, #place-go, .chips button, .stepper button")) {
     playTapSound();
   }
 });
@@ -276,12 +305,16 @@ btnAdd.addEventListener("click", (event) => {
   const best = state.stats.record;
   const newRecord = best && best.day !== key && eggs[key] === best.count + 1;
 
-  // Desáté vejce dne nebo rekord = oslava, jinak běžný zvuk
+  // Každé vejce zahraje další tón písničky „Starý farmář farmu měl“.
+  // 10. vejce a rekord = déšť vajíček s třpytkou, 12. vejce (plný kurník) = celá věta.
+  playEggSound(eggs[key]);
   if (eggs[key] === 10 || newRecord) {
-    playCelebrationSound();
+    playSparkle();
     eggShower();
-  } else {
-    playEggSound(eggs[key]);
+  }
+  if (eggs[key] === 12) {
+    setTimeout(playFarmLine, 700);
+    bubbleEl.textContent = "Ijá ijá jó! 🎶";
   }
   if (newRecord) messageEl.textContent = `🏆 Nový rekord! ${eggs[key]} vajec za den!`;
   sendEgg(1);
@@ -359,40 +392,112 @@ function showPage(name, dir) {
 
 // Překreslí jen stránku, která je vidět (grafy a síň slávy se nepočítají zbytečně)
 function renderCurrentPage() {
-  if (currentPage === "hall") document.getElementById("hall-body").innerHTML = renderHall(state);
-  if (currentPage === "charts" && typeof renderCharts === "function") renderCharts();
-  if (currentPage === "sales" && typeof renderSales === "function") renderSales();
+  renderPage(currentPage);
+}
+// Nakreslí obsah jedné stránky (i té, která teprve vyjíždí při swipu)
+function renderPage(page) {
+  if (page === "hall") document.getElementById("hall-body").innerHTML = renderHall(state);
+  // (lišta „do dalšího odznaku“ je nahoře v Síni slávy, renderGoal ji aktualizuje)
+  if (page === "charts" && typeof renderCharts === "function") renderCharts();
+  if (page === "sales" && typeof renderSales === "function") renderSales();
 }
 
 document.querySelectorAll(".tab").forEach((tab) =>
   tab.addEventListener("click", () => showPage(tab.dataset.page)));
-document.getElementById("btn-hall").addEventListener("click", () => showPage("hall"));
 
-// ===== SWIPE: přejetí prstem doleva/doprava přepne záložku =====
-// Pořadí bereme z viditelných záložek (Prodej tam je, jen když je zapnutý).
-// Swipe se nepočítá, když prst začne v grafu (tam se jezdí po čarách),
-// v políčku pro psaní nebo když je otevřené nějaké okno.
-let swipe = null;
+// ===== SWIPE: stránka jede přímo pod prstem =====
+// Při tažení do strany se aktuální stránka posouvá s prstem a vedle ní
+// vyjíždí sousední. Po puštění: když je táhnutí dost dlouhé NEBO rychlé
+// (švih), stránka plynule dojede, jinak se pružně vrátí zpátky.
+// Swipe se nepočítá v grafu (tam se jezdí po čarách), v políčkách a v oknech.
+const GAP = 24;                        // mezera mezi stránkami při tažení
+let drag = null;
+const pageEl = (name) => document.querySelector(`.page[data-page="${name}"]`);
+const pageOrder = () => [...document.querySelectorAll(".tab")].filter((t) => !t.hidden).map((t) => t.dataset.page);
+
+function placePages(dx, animate) {
+  const { cur, next, dir, width } = drag;
+  const move = (el, x) => {
+    el.style.transition = animate ? "transform 0.32s cubic-bezier(.2, .9, .25, 1)" : "none";
+    el.style.transform = `translateX(${x}px)`;
+  };
+  move(cur, dx);
+  if (next) move(next, dx + dir * (width + GAP));
+}
+
+function clearDrag() {
+  for (const el of document.querySelectorAll(".page")) {
+    el.style.transform = el.style.transition = el.style.position = el.style.top = el.style.left = el.style.width = "";
+  }
+}
+
 document.addEventListener("touchstart", (e) => {
+  if (drag?.settling) return;
   const t = e.touches[0];
-  const blocked = e.touches.length > 1 ||
-    e.target.closest(".stock-chart, input, textarea, .welcome, .unlock");
-  swipe = blocked ? null : { x: t.clientX, y: t.clientY, time: Date.now() };
+  const blocked = e.touches.length > 1 || e.target.closest(".stock-chart, input, textarea, .welcome, .unlock");
+  drag = blocked ? null : { x: t.clientX, y: t.clientY, axis: null, dx: 0, samples: [[Date.now(), t.clientX]] };
 }, { passive: true });
 
-document.addEventListener("touchend", (e) => {
-  if (!swipe) return;
-  const t = e.changedTouches[0];
-  const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
-  const quick = Date.now() - swipe.time < 700;
-  swipe = null;
-  // musí to být hlavně do strany (ne scrollování nahoru/dolů) a aspoň 60 px
-  if (!quick || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-  const order = [...document.querySelectorAll(".tab")].filter((tab) => !tab.hidden).map((tab) => tab.dataset.page);
-  const next = order[order.indexOf(currentPage) + (dx < 0 ? 1 : -1)];
-  if (!next) return;                 // na kraji už není kam
-  playTapSound();
-  showPage(next, dx < 0 ? "right" : "left");
+document.addEventListener("touchmove", (e) => {
+  if (!drag || drag.settling) return;
+  const t = e.touches[0];
+  const dx = t.clientX - drag.x, dy = t.clientY - drag.y;
+  // Prvních pár pixelů rozhodne, jestli je to swipe (do strany), nebo scrollování
+  if (!drag.axis) {
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+    drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+    if (drag.axis === "y") { drag = null; return; }
+    drag.cur = pageEl(currentPage);
+    drag.width = drag.cur.offsetWidth;
+  }
+  e.preventDefault();                  // při swipu stránka neskroluje nahoru/dolů
+
+  const dir = dx < 0 ? 1 : -1;         // 1 = další stránka, -1 = předchozí
+  if (dir !== drag.dir) {
+    // změna směru: schováme starou sousední a připravíme novou
+    if (drag.next) { drag.next.hidden = true; drag.next.style.transform = ""; }
+    const order = pageOrder();
+    drag.dir = dir;
+    drag.nextName = order[order.indexOf(currentPage) + dir] || null;
+    drag.next = drag.nextName ? pageEl(drag.nextName) : null;
+    if (drag.next) {
+      Object.assign(drag.next.style, {
+        position: "absolute", top: drag.cur.offsetTop + "px",
+        left: drag.cur.offsetLeft + "px", width: drag.width + "px",
+      });
+      drag.next.hidden = false;
+      drag.next.classList.remove("slide-left", "slide-right");
+      renderPage(drag.nextName);
+    }
+  }
+  // na kraji (není kam jet) se stránka jen trochu „pruží“
+  drag.dx = drag.next ? dx : dx * 0.25;
+  drag.samples.push([Date.now(), t.clientX]);
+  if (drag.samples.length > 6) drag.samples.shift();
+  placePages(drag.dx, false);
+}, { passive: false });
+
+document.addEventListener("touchend", () => {
+  if (!drag || drag.axis !== "x" || drag.settling) { drag = null; return; }
+  // rychlost švihu z posledních pohybů (pixely za milisekundu)
+  const [t0, x0] = drag.samples[0], [t1, x1] = drag.samples[drag.samples.length - 1];
+  const speed = (x1 - x0) / Math.max(1, t1 - t0);
+  const flick = Math.abs(speed) > 0.35 && Math.sign(speed) === -drag.dir;
+  const go = drag.next && (Math.abs(drag.dx) > drag.width * 0.3 || flick);
+
+  drag.settling = true;
+  placePages(go ? -drag.dir * (drag.width + GAP) : 0, true);
+  const d = drag;
+  setTimeout(() => {
+    clearDrag();
+    if (go) {
+      playTapSound();
+      showPage(d.nextName);
+    } else if (d.next) {
+      d.next.hidden = true;
+    }
+    drag = null;
+  }, 330);
 }, { passive: true });
 
 // Vyskakovací odznak: ukáže každý achievement, který tenhle telefon ještě neviděl.

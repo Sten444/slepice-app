@@ -13,7 +13,8 @@ Repo: github.com/Sten444/slepice-app (push na main = automatický deploy přes C
 - Commity česky, po každém hotovém kroku. Na konci zprávy: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
 
 ## Technika
-- `public/`: statické soubory. Klasické skripty (ne moduly) načítané v pořadí characters → sounds → achievements → app → coop → charts. Sdílí globální proměnné (`state`, `eggs`, `profile`, `dayKey`, `remember`, `render`…).
+- `public/`: statické soubory. Klasické skripty (ne moduly) načítané v pořadí art → characters → sounds → achievements → app → coop → charts. Sdílí globální proměnné (`state`, `eggs`, `profile`, `dayKey`, `remember`, `render`…).
+  - `art.js`: sprite se symboly (`#egg`, `#egg-brown`, `#hen-shape`, ikony `#i-…`), pomocníci `icon(name)` a `eggSVG()`, velká mrkající slepice v hlavičce, hvězdy a mraky. Žádná emoji v UI, jen tyhle kresby. Písmo Fredoka (Google Fonts).
   - `app.js`: data (`state` = odpověď serveru, kopie v localStorage `slepice-stav`), render, košík, slepice s bublinou, nebe podle hodin, záložky (`showPage`), lišta odznaků, vyskakovací odznaky (viděné v localStorage `slepice-videne`), konfety.
   - `characters.js`: SVG postavičky Monča (blond farmářka), Emilka (brunetka zahradnice) a Dan (farmář s kloboukem). Profil je v localStorage `slepice-profil`.
   - `achievements.js`: katalog odznaků (ikony, názvy) + Síň slávy. Id musí sedět s `worker/achievements.js`.

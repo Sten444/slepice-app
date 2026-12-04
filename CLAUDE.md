@@ -36,7 +36,5 @@ Repo: github.com/Sten444/slepice-app (push na main = automatický deploy přes C
 - Na ostré verzi běží: počítadlo, zvuky, profily, grafika (košík, farma, nebe).
 - HOTOVO JEN LOKÁLNĚ (commitnuto, NEpushnuto): achievementy + Síň slávy, kurník, záložky a stránka Grafy.
 - ČEKÁ SE na uživatele: v D1 Console musí spustit CREATE TABLE achievements a CREATE TABLE coop (přesné příkazy jsou v `schema.sql`). Až napíše „hotovo“: `git push`, počkat na deploy, otestovat ostré API (+1 a hned −1 zpět), poslat odkaz.
-- Před ostrým startem: reset databáze, aby „První vejce“ dostal opravdu první, kdo půjde do kurníku:
-  `DELETE FROM eggs; DELETE FROM achievements; DELETE FROM coop; DELETE FROM sqlite_sequence;`
-  Uživatelům pak smazat starou kopii: zavřít a znovu otevřít appku (localStorage se přepíše ze serveru, odznaky se „neviděné“ ukážou znovu).
+$node_line
 - Nápady do budoucna: tipy na přikrm a slepičí fakty (původní fáze 5).

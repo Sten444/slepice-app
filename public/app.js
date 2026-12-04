@@ -156,32 +156,39 @@ const SLOTS = [
 ];
 
 function renderBasket(count) {
+  // Plné místo = kresba vejce (každé třetí hnědé), prázdné = čárkovaný obrys
   const egg = (slot, i) => {
-    const filled = i < count;
-    const isNew = filled && i >= basketShown;   // právě přibylo → spadne shora
-    const color = i % 3 === 1 ? "#ecd0a8" : "#fffaf0"; // trochu hnědých vajec
-    return filled
-      ? `<ellipse class="${isNew ? "new-egg" : ""}" cx="${slot.x}" cy="${slot.y}" rx="9" ry="12"
-           fill="${color}" stroke="#c9ab80" stroke-width="1.5"/>`
-      : `<ellipse cx="${slot.x}" cy="${slot.y}" rx="9" ry="12"
-           fill="none" stroke="rgba(122,85,52,.3)" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+    if (i >= count) {
+      return `<ellipse cx="${slot.x}" cy="${slot.y}" rx="9" ry="12"
+        fill="none" stroke="rgba(122,85,52,.3)" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+    }
+    const isNew = i >= basketShown;   // právě přibylo → spadne shora
+    return `<use href="#${i % 3 === 1 ? "egg-brown" : "egg"}" class="${isNew ? "new-egg" : ""}"
+      x="${slot.x - 10}" y="${slot.y - 13}" width="20" height="26"/>`;
   };
   // Zadní řadu kreslíme dřív, aby ji přední překryla
   const back = SLOTS.slice(6).map((s, i) => egg(s, i + 6)).join("");
   const front = SLOTS.slice(0, 6).map((s, i) => egg(s, i)).join("");
   const extra = count > 12
-    ? `<circle cx="156" cy="20" r="15" fill="#b5402f"/>
+    ? `<circle cx="156" cy="20" r="15" fill="#b5402f" stroke="#fffaf0" stroke-width="2.5"/>
        <text x="156" y="25" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">+${count - 12}</text>`
     : "";
 
   basketEl.innerHTML = `
-    <svg viewBox="0 0 170 100" aria-label="Košík: ${count} vajec">
-      <path d="M28 52 Q85 -10 142 52" stroke="#7a5534" stroke-width="6" fill="none"/>
+    <svg viewBox="0 0 170 104" aria-label="Košík: ${count} vajec">
+      <ellipse cx="85" cy="99" rx="72" ry="4.5" fill="#7a5534" opacity=".15"/>
+      <!-- ucho: tmavý prut a světlejší oplétání -->
+      <path d="M26 54 Q85 -14 144 54" stroke="#8a5623" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <path d="M26 54 Q85 -14 144 54" stroke="#d39a52" stroke-width="3" fill="none" stroke-dasharray="5 4"/>
       ${back}${front}
-      <path d="M8 54 H162 L148 98 H22 Z" fill="#c8954b"/>
-      <path d="M14 68 H156 M18 82 H152" stroke="#a47a50" stroke-width="3"/>
-      <path d="M40 54 V98 M65 54 V98 M90 54 V98 M115 54 V98 M138 54 V98" stroke="#b8863f" stroke-width="2"/>
-      <rect x="5" y="48" width="160" height="10" rx="5" fill="#a47a50"/>
+      <!-- tělo košíku: barva, proutěné pletivo a stín na pravé straně -->
+      <path d="M8 54 H162 L148 97 Q85 102 22 97 Z" fill="url(#g-wicker)"/>
+      <path d="M8 54 H162 L148 97 Q85 102 22 97 Z" fill="url(#p-weave)"/>
+      <path d="M124 54 H162 L148 97 Q138 98.5 128 99 Z" fill="#5a3311" opacity=".14"/>
+      <!-- okraj: spletený věnec -->
+      <rect x="4" y="47" width="162" height="12" rx="6" fill="#b97a36"/>
+      <path d="M10 53 H160" stroke="#7d4b1d" stroke-width="7" stroke-dasharray="3.5 4" opacity=".4"/>
+      <path d="M12 49.6 H158" stroke="#f3c47e" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
       ${extra}
     </svg>`;
   basketShown = count;
@@ -262,8 +269,8 @@ function bounceNumber() {
 function flyEgg(x, y) {
   const egg = document.createElement("div");
   egg.className = "flying-egg";
-  egg.textContent = "🥚";
-  egg.style.left = x - 16 + "px";
+  egg.innerHTML = eggSVG(Math.random() < 0.35);
+  egg.style.left = x - 14 + "px";
   egg.style.top = y - 16 + "px";
   document.body.appendChild(egg);
   setTimeout(() => egg.remove(), 900);
@@ -377,10 +384,10 @@ function confetti() {
   }
 }
 
-// Tlačítko 🔊 / 🔇
+// Tlačítko zvuku: ikona reproduktoru, nebo přeškrtnutá
 const btnSound = document.getElementById("btn-sound");
 function updateSoundButton() {
-  btnSound.textContent = muted ? "🔇" : "🔊";
+  btnSound.innerHTML = icon(muted ? "mute" : "sound");
   btnSound.setAttribute("aria-label", muted ? "Zapnout zvuk" : "Vypnout zvuk");
 }
 btnSound.addEventListener("click", () => {

@@ -42,7 +42,7 @@ button {
 }
 
 body {
-  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-family: "Fredoka", "Trebuchet MS", "Segoe UI", sans-serif;
   color: var(--wood);
   background: var(--sky-bottom);
   /* 100dvh = skutečně viditelná výška displeje. Staré 100vh počítá
@@ -78,7 +78,11 @@ body {
   border-radius: 50%;
   box-shadow: var(--shadow);
   cursor: pointer;
+  color: var(--wood);
+  display: grid;
+  place-items: center;
 }
+.btn-sound .ico { width: 24px; height: 24px; }
 .btn-profile {
   right: auto;
   left: 0;
@@ -137,10 +141,16 @@ body {
 /* Slepice a její bublina */
 .hen-wrap { position: relative; display: inline-block; }
 .hen {
-  font-size: 44px;
+  width: 64px;
+  height: 60px;
+  margin-top: -6px;
   animation: peck 2.5s ease-in-out infinite;  /* slepice zobe */
+  transform-origin: 50% 90%;
   display: inline-block;
 }
+.hen svg { width: 100%; height: 100%; display: block; overflow: visible; transform: scaleX(-1); } /* kouká doprava k bublině */
+.hen-eye { transform-box: fill-box; transform-origin: center; animation: blink 4.5s infinite; }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
 .hen.jump { animation: jump 0.45s ease-out; }
 .bubble {
   position: absolute;
@@ -176,16 +186,21 @@ body {
     repeating-linear-gradient(0deg, transparent 0 13px, rgba(0, 0, 0, 0.1) 13px 15px),
     linear-gradient(#a47a50, #8a6240);
 }
-h1 { color: var(--cream); font-size: 23px; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); }
-.subtitle { color: #fde9b5; font-weight: bold; font-size: 14px; }
+h1 { color: var(--cream); font-size: 25px; font-weight: 700; line-height: 1.15; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3); }
+.subtitle { color: #fde9b5; font-weight: 600; font-size: 14px; }
+
+/* Ikony z art.js: velké jako písmo kolem nich a ve stejné barvě */
+.ico { width: 1.15em; height: 1.15em; vertical-align: -0.22em; flex-shrink: 0; }
+.egg-svg { width: 0.95em; height: 1.24em; vertical-align: -0.24em; filter: drop-shadow(0 2px 0 rgba(122, 85, 52, 0.25)); }
 
 /* ===== KARTY ===== */
 .card {
-  background: var(--paper);
+  background: linear-gradient(#fffdf8, var(--paper));
   border: 3px solid var(--wood);
   border-radius: 18px;
   padding: 12px 14px;
-  box-shadow: var(--shadow);
+  /* tvrdý „dřevěný“ stín + jemný měkký, ať karta trochu vystoupí */
+  box-shadow: 0 4px 0 rgba(122, 85, 52, 0.18), 0 10px 22px rgba(60, 40, 20, 0.1);
 }
 .label {
   text-transform: uppercase;
@@ -206,12 +221,14 @@ h1 { color: var(--cream); font-size: 23px; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.
 }
 .basket { width: 170px; flex-shrink: 0; }
 .basket svg { width: 100%; display: block; overflow: visible; }
-.basket .new-egg { animation: drop 0.45s cubic-bezier(.3, 1.6, .6, 1); }
+.basket .new-egg { transform-box: fill-box; animation: drop 0.45s cubic-bezier(.3, 1.6, .6, 1); }
 .big-number {
   font-size: 72px;
-  font-weight: bold;
+  font-weight: 700;
   color: var(--barn-red);
   line-height: 1.1;
+  text-shadow: 0 3px 0 rgba(122, 85, 52, 0.15);
+  font-variant-numeric: tabular-nums;
 }
 .big-number.pop { animation: pop 0.35s ease-out; }
 .message { min-height: 1.4em; margin-bottom: 10px; }
@@ -224,15 +241,16 @@ h1 { color: var(--cream); font-size: 23px; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.
   font-weight: bold;
   font-family: inherit;
   color: var(--wood);
-  background: var(--yolk);
+  /* lesk: světlejší nahoře, tmavší dole a bílý odlesk uvnitř */
+  background: linear-gradient(#ffd56e, var(--yolk) 55%, #e9a21f);
   border: 3px solid var(--wood);
   border-radius: 999px;
-  box-shadow: 0 6px 0 var(--wood);
+  box-shadow: 0 6px 0 var(--wood), inset 0 3px 0 rgba(255, 255, 255, 0.45);
   cursor: pointer;
   transition: transform 0.1s, box-shadow 0.1s;
 }
 /* při zmáčknutí tlačítko „zapadne“ dolů */
-.btn-add:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--wood); }
+.btn-add:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--wood), inset 0 3px 0 rgba(255, 255, 255, 0.45); }
 
 .btn-undo {
   margin-top: 8px;
@@ -280,7 +298,7 @@ h1 { color: var(--cream); font-size: 23px; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.
 /* ===== LÉTAJÍCÍ VAJÍČKO po kliknutí ===== */
 .flying-egg {
   position: fixed;
-  font-size: 32px;
+  font-size: 28px;
   pointer-events: none;
   animation: fly 0.9s ease-out forwards;
 }
@@ -308,7 +326,7 @@ h1 { color: var(--cream); font-size: 23px; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.
   background: linear-gradient(var(--sky-top), var(--sky-bottom));
   transition: background 1s;
 }
-/* slunce (v noci měsíc) */
+/* slunce: kolem něj se pomalu točí paprsky */
 .sun {
   position: absolute;
   top: calc(14px + env(safe-area-inset-top));
@@ -316,61 +334,73 @@ h1 { color: var(--cream); font-size: 23px; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: var(--sun);
+  background: radial-gradient(circle at 35% 35%, #fff6c9, var(--sun) 60%);
   box-shadow: 0 0 40px var(--sun);
 }
-body.night .sun { box-shadow: 0 0 25px rgba(244, 241, 222, 0.6); }
-/* hvězdy jen v noci */
-body.night .sky::after {
+.sun::before {
   content: "";
   position: absolute;
-  inset: 0;
-  background-image:
-    radial-gradient(2px 2px at 20% 12%, #fff 50%, transparent 51%),
-    radial-gradient(2px 2px at 70% 8%, #fff 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 85% 25%, #fff 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 40% 30%, #fff 50%, transparent 51%),
-    radial-gradient(2px 2px at 92% 45%, #fff 50%, transparent 51%),
-    radial-gradient(1.5px 1.5px at 10% 50%, #fff 50%, transparent 51%);
-  animation: twinkle 3s ease-in-out infinite alternate;
+  inset: -16px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(color-mix(in srgb, var(--sun) 55%, transparent) 0 9deg, transparent 9deg 30deg);
+  -webkit-mask: radial-gradient(circle, transparent 24px, #000 25px, transparent 39px);
+  mask: radial-gradient(circle, transparent 24px, #000 25px, transparent 39px);
+  animation: spin 40s linear infinite;
 }
-/* mraky: bílé ovály, co pomalu plují */
+/* v noci měsíc s krátery a měkkou září, bez paprsků */
+body.night .sun {
+  background:
+    radial-gradient(circle at 32% 36%, #e2dcc0 0 5px, transparent 6px),
+    radial-gradient(circle at 64% 62%, #e2dcc0 0 7px, transparent 8px),
+    radial-gradient(circle at 70% 28%, #e2dcc0 0 3px, transparent 4px),
+    radial-gradient(circle at 40% 70%, #e9e4cc 0 3px, transparent 4px),
+    #f6f2de;
+  box-shadow: 0 0 0 8px rgba(246, 242, 222, 0.08), 0 0 34px rgba(246, 242, 222, 0.55);
+}
+body.night .sun::before { display: none; }
+
+/* hvězdy (vyrábí je art.js), jen v noci, každá bliká jindy */
+.star {
+  position: absolute;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 4px #fff;
+  animation: twinkle 2.6s ease-in-out infinite alternate;
+  display: none;
+}
+body.night .star { display: block; }
+
+/* mraky: SVG kresba z art.js, plují různou rychlostí */
 .cloud {
   position: absolute;
-  width: 90px;
-  height: 28px;
-  background: rgba(255, 255, 255, 0.85);
-  border-radius: 20px;
-  animation: float 60s linear infinite;
+  width: 120px;
+  height: 50px;
+  left: -140px;
+  animation: float 70s linear infinite;
 }
-.cloud::before {
-  content: "";
-  position: absolute;
-  left: 20px;
-  top: -16px;
-  width: 44px;
-  height: 36px;
-  background: inherit;
-  border-radius: 50%;
-}
-.c1 { top: 12%; left: -100px; }
-.c2 { top: 32%; left: -100px; animation-delay: -30s; transform: scale(0.7); }
-body.night .cloud { opacity: 0.15; }
+.cloud svg { width: 100%; height: 100%; display: block; }
+.c1 { top: 9%; }
+.c2 { top: 30%; width: 84px; height: 35px; animation-duration: 95s; animation-delay: -40s; opacity: 0.85; }
+.c3 { top: 52%; width: 64px; height: 27px; animation-duration: 120s; animation-delay: -80s; opacity: 0.7; }
+body.dawn .cloud, body.dusk .cloud { opacity: 0.75; }
+body.night .cloud { opacity: 0.12; }
 
 /* farma dole */
-.farm { bottom: 0; height: 120px; }
-.farm svg { width: 100%; height: 100%; display: block; }
-body.night .farm svg { filter: brightness(0.55) saturate(0.8); }
-body.dusk .farm svg { filter: brightness(0.85) sepia(0.2); }
+.farm { bottom: 0; height: 130px; }
+.farm > svg:first-child { width: 100%; height: 100%; display: block; }
+body.night .farm > svg:first-child { filter: brightness(0.55) saturate(0.8); }
+body.dusk .farm > svg:first-child { filter: brightness(0.85) sepia(0.2); }
 
 /* slepice, co se procházejí po trávě */
 .walker {
   position: absolute;
-  bottom: 18px;
-  font-size: 26px;
+  bottom: 16px;
+  width: 30px;
+  height: 28px;
+  overflow: visible;
   animation: walk 26s linear infinite;
 }
-.w2 { bottom: 6px; font-size: 22px; animation-duration: 34s; animation-delay: -12s; }
+.w2 { bottom: 4px; width: 26px; height: 24px; animation-duration: 34s; animation-delay: -12s; }
 body.night .walker { display: none; }  /* v noci spí v kurníku */
 
 /* ===== DALŠÍ ANIMACE ===== */
@@ -392,7 +422,10 @@ body.night .walker { display: none; }  /* v noci spí v kurníku */
   to { left: 110%; }
 }
 @keyframes twinkle {
-  to { opacity: 0.4; }
+  to { opacity: 0.25; transform: scale(0.6); }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 /* ===== LIŠTA „DALŠÍ ODZNAK“ (je to tlačítko do Síně slávy) ===== */
@@ -676,12 +709,12 @@ body.night .walker { display: none; }  /* v noci spí v kurníku */
   border-radius: 999px;
   padding: 8px 4px;
   font-family: inherit;
-  font-weight: bold;
-  font-size: 14px;
+  font-weight: 600;
+  font-size: 15px;
   color: var(--wood);
   cursor: pointer;
 }
-.tab.is-active { background: var(--yolk); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.15); }
+.tab.is-active { background: linear-gradient(#ffd56e, var(--yolk)); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.15), inset 0 2px 0 rgba(255, 255, 255, 0.5); }
 .page { display: flex; flex-direction: column; gap: 10px; }
 .page[hidden] { display: none; }
 

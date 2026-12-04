@@ -4,7 +4,7 @@
 // vykoukne slepice, ve výběhu se pasou holky, v noci se rozsvítí okýnko
 // a nad střechou poletují „Zzz“.
 
-// Slepice ve výběhu: jedna kresba (symbol #hen-shape) orazítkovaná přes <use>
+// Slepice ve výběhu: jedna kresba (symbol #hen-shape z art.js) orazítkovaná přes <use>
 // v různých barvách a velikostech, s jinou animací (zobání / procházka).
 const YARD_HENS = [
   // x, y = kde stojí nohama, s = velikost, c = peří, w = křídlo, a = animace, d = zpoždění
@@ -25,21 +25,6 @@ const GRAINS = [[110, 88], [126, 83], [143, 98], [158, 86], [164, 90], [178, 92]
 
 const COOP_SVG = `
 <svg viewBox="0 0 200 104" aria-hidden="true">
-  <defs>
-    <!-- slepice z boku, kouká doleva; barvu peří dávají --hen a --wing -->
-    <symbol id="hen-shape" viewBox="0 0 24 22" overflow="visible">
-      <path d="M10 16 V21 M14 16 V21 M8.6 21 H11.4 M12.6 21 H15.4" stroke="#e0962a" stroke-width="1.1" stroke-linecap="round" fill="none"/>
-      <path d="M16.5 10 Q18 2.5 22.5 4 Q21 8 23 12 Q21 15.5 17 14 Z" style="fill:var(--wing)"/>
-      <path d="M4.2 8.5 Q3.8 17 11.5 17.2 Q19 17.4 19.3 11 Q19 7.5 15 9 Q11.5 10.5 8.8 8.4 Z" style="fill:var(--hen)"/>
-      <circle cx="6.2" cy="6.6" r="3.4" style="fill:var(--hen)"/>
-      <path d="M9.5 11.5 Q14 9.2 17.3 12 Q15.5 15.4 11 14.2 Z" style="fill:var(--wing)"/>
-      <path d="M4.3 4 Q4.6 1.6 5.9 3 Q6.6 0.9 7.8 3 Q9.2 2 9 4.4 Z" fill="#d93a2b"/>
-      <path d="M3.1 6.3 L0.6 7.4 L3 8.4 Z" fill="#f2a51a"/>
-      <path d="M3.4 8.6 Q2.6 10.8 3.9 10.9 Q4.6 10 4.2 8.6 Z" fill="#d93a2b"/>
-      <circle cx="5.3" cy="5.9" r="0.75" fill="#2a1a10"/>
-      <circle cx="5.5" cy="5.6" r="0.25" fill="#fff"/>
-    </symbol>
-  </defs>
   <!-- tráva a výběh s plotem -->
   <ellipse cx="100" cy="98" rx="100" ry="8" fill="#6b8f3a"/>
   <path d="M96 62 H198 M96 74 H198" stroke="#c8954b" stroke-width="2.2"/>
@@ -60,7 +45,7 @@ const COOP_SVG = `
   <g class="coop-door">
     <path d="M44 92 V66 Q60 52 76 66 V92 Z" fill="#a47a50" stroke="#7a5534" stroke-width="2"/>
     <path d="M47 89 L73 66 M47 66 L73 89" stroke="#7a5534" stroke-width="3"/>
-    <text class="coop-lock" x="60" y="84" font-size="12" text-anchor="middle">🔒</text>
+    <use class="coop-lock" href="#i-lock" x="52" y="72" width="16" height="16" style="color:#5e4027"/>
   </g>
   <!-- střecha -->
   <path d="M10 42 L60 8 L110 42 Z" fill="#7a5534"/>
@@ -88,7 +73,7 @@ coopPicEl.innerHTML = COOP_SVG;
 function renderCoop(coop) {
   const open = coop?.action === "open";
   coopPicEl.className = "coop-pic " + (open ? "is-open" : "is-closed");
-  btnCoop.textContent = open ? "🔒 Zavřít" : "🔓 Otevřít";
+  btnCoop.innerHTML = open ? `${icon("lock")} Zavřít` : `${icon("unlock")} Otevřít`;
 
   if (!coop) {
     coopStatusEl.innerHTML = "Zatím nikdo nezapsal";
@@ -106,7 +91,7 @@ function renderCoop(coop) {
 // Ťuknutí na tlačítko → dialog s časem (předvyplněný „teď“)
 btnCoop.addEventListener("click", () => {
   const open = state.coop?.action === "open";
-  document.getElementById("coop-dialog-title").textContent = open ? "🔒 Zavřít kurník" : "🔓 Otevřít kurník";
+  document.getElementById("coop-dialog-title").innerHTML = open ? `${icon("lock")} Zavřít kurník` : `${icon("unlock")} Otevřít kurník`;
   coopTimeEl.value = new Date().toTimeString().slice(0, 5);
   coopDialog.hidden = false;
 });

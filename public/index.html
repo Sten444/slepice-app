@@ -10,6 +10,10 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Slepičí počítadlo</title>
+  <!-- Písmo Fredoka: kulaté a přátelské, s českou diakritikou -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 
   <!-- PWA: díky tomuhle jde appka přidat na plochu telefonu -->
@@ -25,33 +29,55 @@
        Je „za“ appkou a nedá se na něj kliknout. -->
   <div class="sky" aria-hidden="true">
     <div class="sun"></div>
-    <div class="cloud c1"></div>
-    <div class="cloud c2"></div>
   </div>
   <div class="farm" aria-hidden="true">
-    <svg viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice">
-      <!-- kopce -->
-      <path d="M0 70 Q90 30 190 62 T400 50 V120 H0 Z" fill="#8db255"/>
-      <path d="M0 92 Q120 64 250 86 T400 80 V120 H0 Z" fill="#6b8f3a"/>
-      <!-- stodola -->
-      <g transform="translate(300 34)">
-        <path d="M0 26 L30 4 L60 26 V58 H0 Z" fill="#b5402f"/>
-        <path d="M-4 28 L30 1 L64 28" stroke="#fbf3e2" stroke-width="4" fill="none"/>
-        <rect x="18" y="34" width="24" height="24" fill="#8e2f22"/>
-        <path d="M18 34 L42 58 M42 34 L18 58" stroke="#fbf3e2" stroke-width="3"/>
-        <rect x="24" y="14" width="12" height="9" fill="#fbf3e2"/>
+    <svg viewBox="0 0 400 130" preserveAspectRatio="xMidYMax slice">
+      <!-- vzdálené kopce jsou světlejší (jako v mlze), bližší sytější -->
+      <path d="M0 62 Q70 38 150 56 T300 44 T400 50 V130 H0 Z" fill="#b4cf86"/>
+      <g fill="#86a957"><circle cx="118" cy="50" r="6"/><circle cx="127" cy="52" r="4.5"/><circle cx="236" cy="48" r="5"/><circle cx="344" cy="46" r="6"/></g>
+      <path d="M0 78 Q110 52 220 74 T400 66 V130 H0 Z" fill="#8db255"/>
+      <!-- silo -->
+      <g transform="translate(262 34)">
+        <rect x="0" y="12" width="22" height="46" fill="#cfc8b8"/>
+        <rect x="14" y="12" width="8" height="46" fill="#b3ac9c"/>
+        <path d="M0 12 Q11 -2 22 12 Z" fill="#8e8a80"/>
+        <path d="M0 26 H22 M0 40 H22" stroke="#a39c8c" stroke-width="1.5"/>
       </g>
-      <!-- strom -->
-      <rect x="44" y="52" width="8" height="26" fill="#7a5534"/>
-      <circle cx="48" cy="46" r="18" fill="#56752d"/>
-      <!-- plot -->
-      <g stroke="#a47a50" stroke-width="4">
-        <path d="M0 98 H400 M0 108 H400"/>
-        <path d="M20 92 V116 M70 92 V116 M120 92 V116 M170 92 V116 M220 92 V116 M270 92 V116 M320 92 V116 M370 92 V116"/>
+      <!-- stodola: světlo zleva, pravá stěna ve stínu -->
+      <g transform="translate(296 28)">
+        <path d="M0 28 L32 4 L64 28 V64 H0 Z" fill="#b5402f"/>
+        <path d="M32 4 L64 28 V64 H46 V28 Z" fill="#9a3426"/>
+        <path d="M-5 30 L32 0 L69 30" stroke="#5e3b2a" stroke-width="6" fill="none" stroke-linejoin="round"/>
+        <path d="M-5 30 L32 0 L69 30" stroke="#fbf3e2" stroke-width="2" fill="none" stroke-linejoin="round"/>
+        <rect x="19" y="38" width="26" height="26" fill="#8e2f22" stroke="#fbf3e2" stroke-width="2.5"/>
+        <path d="M19 38 L45 64 M45 38 L19 64" stroke="#fbf3e2" stroke-width="2.5"/>
+        <rect x="25" y="15" width="14" height="11" fill="#5e3b2a" stroke="#fbf3e2" stroke-width="2"/>
+        <path d="M27 24 Q32 18 37 24" stroke="#e9c46a" stroke-width="2" fill="none"/>
+      </g>
+      <!-- strom: koruna ze tří vrstev (stín, střed, světlo) -->
+      <path d="M44 96 L46 60 H52 L54 96 Z" fill="#6d4a2c"/>
+      <path d="M49 74 L58 66" stroke="#6d4a2c" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="40" cy="50" r="17" fill="#4a7327"/>
+      <circle cx="62" cy="52" r="15" fill="#4a7327"/>
+      <circle cx="50" cy="36" r="18" fill="#5c8a31"/>
+      <circle cx="44" cy="31" r="9" fill="#75a540"/>
+      <circle cx="58" cy="44" r="3" fill="#d93a2b"/><circle cx="36" cy="48" r="2.6" fill="#d93a2b"/>
+      <!-- tráva vpředu s kytičkami -->
+      <path d="M0 96 Q130 82 260 94 T400 90 V130 H0 Z" fill="#6b8f3a"/>
+      <g fill="#fbf3e2"><circle cx="90" cy="112" r="1.8"/><circle cx="160" cy="120" r="1.6"/><circle cx="230" cy="110" r="1.8"/><circle cx="300" cy="122" r="1.6"/><circle cx="20" cy="118" r="1.6"/></g>
+      <g fill="#f4b63c"><circle cx="128" cy="116" r="1.6"/><circle cx="198" cy="124" r="1.8"/><circle cx="272" cy="114" r="1.6"/><circle cx="360" cy="118" r="1.8"/></g>
+      <!-- plot: sloupky s čepičkou, světlá hrana nahoře -->
+      <g>
+        <path d="M0 101 H400 M0 112 H400" stroke="#9a6d43" stroke-width="5"/>
+        <path d="M0 99.5 H400 M0 110.5 H400" stroke="#c99a68" stroke-width="1.5"/>
+        <g fill="#a87a4c" stroke="#7a5534" stroke-width="1.2">
+          <path d="M17 92 L20 89 L23 92 V122 H17 Z"/><path d="M67 92 L70 89 L73 92 V122 H67 Z"/><path d="M117 92 L120 89 L123 92 V122 H117 Z"/><path d="M167 92 L170 89 L173 92 V122 H167 Z"/>
+          <path d="M217 92 L220 89 L223 92 V122 H217 Z"/><path d="M267 92 L270 89 L273 92 V122 H267 Z"/><path d="M317 92 L320 89 L323 92 V122 H317 Z"/><path d="M367 92 L370 89 L373 92 V122 H367 Z"/>
+        </g>
       </g>
     </svg>
-    <span class="walker w1">🐔</span>
-    <span class="walker w2">🐓</span>
+    <svg class="walker w1" viewBox="0 0 24 22"><use href="#hen-shape" style="--hen:#c46a2c; --wing:#9a4f1f"/></svg>
+    <svg class="walker w2" viewBox="0 0 24 22"><use href="#hen-shape" style="--hen:#fbf6ec; --wing:#ddd2bf"/></svg>
   </div>
 
   <main class="app">
@@ -60,11 +86,11 @@
     <header class="header">
       <!-- Kdo jsem: ťuknutím se dá profil změnit -->
       <button class="btn-profile" id="btn-profile" aria-label="Změnit profil"></button>
-      <button class="btn-sound" id="btn-sound" aria-label="Vypnout zvuk">🔊</button>
+      <button class="btn-sound" id="btn-sound" aria-label="Vypnout zvuk"></button>
       <!-- Slepice s bublinou, do které píše JavaScript -->
       <div class="hen-wrap">
         <div class="bubble" id="bubble" hidden></div>
-        <div class="hen" id="hen" aria-hidden="true">🐔</div>
+        <div class="hen" id="hen" aria-hidden="true"></div>
       </div>
       <!-- Dřevěná cedule s názvem -->
       <div class="sign">
@@ -75,9 +101,9 @@
 
     <!-- ZÁLOŽKY: přepínají, která „stránka“ je vidět -->
     <nav class="tabs">
-      <button class="tab is-active" data-page="home">🥚 Vejce</button>
-      <button class="tab" data-page="charts">📈 Grafy</button>
-      <button class="tab" data-page="hall">🏆 Síň slávy</button>
+      <button class="tab is-active" data-page="home"><svg class="ico"><use href="#i-egg"/></svg> Vejce</button>
+      <button class="tab" data-page="charts"><svg class="ico"><use href="#i-chart"/></svg> Grafy</button>
+      <button class="tab" data-page="hall"><svg class="ico"><use href="#i-trophy"/></svg> Síň slávy</button>
     </nav>
 
     <!-- ===== STRÁNKA 1: VEJCE ===== -->
@@ -95,7 +121,7 @@
       <p class="message" id="message">Holky se teprve rozcvičujou…</p>
 
       <button class="btn-add" id="btn-add">
-        <span class="egg" aria-hidden="true">🥚</span> +1 vejce
+        <svg class="egg-svg" viewBox="0 0 20 26" aria-hidden="true"><use href="#egg"/></svg> +1 vejce
       </button>
       <button class="btn-undo" id="btn-undo">Ups, o jedno míň</button>
     </section>
@@ -114,7 +140,7 @@
     <button class="card goal" id="btn-hall">
       <span class="goal-text" id="goal-text">Další odznak…</span>
       <span class="goal-bar"><span id="goal-fill"></span></span>
-      <span class="goal-link">🏆 Síň slávy ›</span>
+      <span class="goal-link"><svg class="ico"><use href="#i-trophy"/></svg> Síň slávy ›</span>
     </button>
 
     </div>
@@ -128,7 +154,7 @@
       <section class="card stock">
         <div class="stock-head">
           <div>
-            <p class="stock-title">Vejce Index 🥚</p>
+            <p class="stock-title">Vejce Index <svg class="ico"><use href="#egg"/></svg></p>
             <p class="stock-value" id="stock-value">0</p>
             <p class="stock-change" id="stock-change"></p>
           </div>
@@ -208,6 +234,7 @@
   </div>
 
   <!-- JavaScript načítáme až na konci, kdy už stránka existuje -->
+  <script src="art.js"></script>
   <script src="characters.js"></script>
   <script src="sounds.js"></script>
   <script src="achievements.js"></script>

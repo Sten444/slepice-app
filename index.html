@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <!-- Aby se stránka na mobilu nezmenšovala, ale měla šířku displeje -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Slepičí počítadlo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+
+    <!-- HLAVIČKA -->
+    <header class="header">
+      <div class="hen" aria-hidden="true">🐔</div>
+      <h1>Slepičí počítadlo</h1>
+      <p class="subtitle">12 holek, jedna parta</p>
+    </header>
+
+    <!-- DNEŠNÍ VAJÍČKA: hlavní karta -->
+    <section class="card today">
+      <p class="label">Dnes sneseno</p>
+      <!-- Číslo doplní JavaScript (app.js) podle id="today-count" -->
+      <p class="big-number" id="today-count">0</p>
+      <p class="message" id="message">Holky se teprve rozcvičujou…</p>
+
+      <button class="btn-add" id="btn-add">
+        <span class="egg" aria-hidden="true">🥚</span> +1 vejce
+      </button>
+      <button class="btn-undo" id="btn-undo">Ups, o jedno míň</button>
+    </section>
+
+    <!-- STATISTIKY -->
+    <section class="stats">
+      <div class="card stat">
+        <p class="label">Celkem</p>
+        <p class="stat-number" id="total-count">0</p>
+      </div>
+      <div class="card stat">
+        <p class="label">Posledních 7 dní</p>
+        <p class="stat-number" id="week-count">0</p>
+      </div>
+    </section>
+
+    <!-- GRAF POSLEDNÍCH 7 DNÍ: sloupečky vytvoří JavaScript -->
+    <section class="card">
+      <p class="label">Týden v kurníku</p>
+      <div class="chart" id="chart"></div>
+    </section>
+
+  </main>
+
+  <!-- JavaScript načítáme až na konci, kdy už stránka existuje -->
+  <script src="app.js"></script>
+</body>
+</html>

@@ -54,9 +54,21 @@ CREATE TABLE IF NOT EXISTS sales (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Upozornění na telefon (Web Push): jeden řádek = jeden telefon s povoleným upozorněním.
+-- endpoint = „adresa schránky“ telefonu, p256dh a auth = jeho klíče pro šifrování zprávy.
+CREATE TABLE IF NOT EXISTS push_subs (
+  endpoint TEXT PRIMARY KEY,
+  flock TEXT NOT NULL DEFAULT 'domov',
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  who TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- Změny k už existující databázi (spouští se jen jednou, v konzoli D1):
 -- 2026-12-04: sloupec „kdo vejce zapsal“
 --   ALTER TABLE eggs ADD COLUMN who TEXT;
 -- 2026-12-04: tabulky achievements a coop (příkazy CREATE TABLE výše)
 -- 2026-12-04: tabulka settings (příkaz CREATE TABLE výše)
 -- 2026-12-04: tabulka sales (příkaz CREATE TABLE výše)
+-- 2026-12-04: tabulka push_subs (příkaz CREATE TABLE výše)

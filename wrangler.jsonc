@@ -19,5 +19,9 @@
       "database_name": "slepice-db",
       "database_id": "afceeed1-2b3b-43d7-a0eb-dd8bad331f0b"
     }
-  ]
+  ],
+  // Časovač: každých 15 minut zkontroluje, jestli není kurník po setmění otevřený
+  "triggers": {
+    "crons": ["*/15 * * * *"]
+  }
 }

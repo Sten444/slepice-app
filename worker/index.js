@@ -4,6 +4,7 @@
 // Všechno ostatní (HTML, CSS, ikony) posílá Cloudflare rovnou ze složky public.
 
 import { checkAchievements, unlockSecret } from "./achievements.js";
+import { validSubscription, sendPush, checkCoopAtNight } from "./push.js";
 
 // Kdo smí zapisovat vejce (stejné id jako v public/characters.js)
 const PEOPLE = ["monca", "emilka", "dan"];
@@ -109,7 +110,33 @@ export default {
       return json(await loadState(env));
     }
 
+    // POST /api/push → upozornění na telefon: subscribe (zapnout), unsubscribe (vypnout), test
+    if (url.pathname === "/api/push" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const sub = body.subscription;
+      if (!sub || !validSubscription(sub)) return json({ error: "Špatná data" }, 400);
+      if (body.action === "subscribe") {
+        const who = PEOPLE.includes(body.who) ? body.who : null;
+        await env.DB
+          .prepare("INSERT INTO push_subs (endpoint, flock, p256dh, auth, who) VALUES (?, ?, ?, ?, ?) ON CONFLICT (endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, who = excluded.who")
+          .bind(sub.endpoint, FLOCK, sub.keys.p256dh, sub.keys.auth, who).run();
+        // zkušební zpráva, ať je hned vidět, že to funguje
+        const result = await sendPush(env, sub, { title: "Upozornění zapnuto", body: "Když zapomeneš zavřít kurník, ozvu se.", tag: "test" }).catch(() => "error");
+        return json({ ok: true, test: result });
+      }
+      if (body.action === "unsubscribe") {
+        await env.DB.prepare("DELETE FROM push_subs WHERE endpoint = ?").bind(sub.endpoint).run();
+        return json({ ok: true });
+      }
+      return json({ error: "Špatná data" }, 400);
+    }
+
     return json({ error: "Nenalezeno" }, 404);
+  },
+
+  // Časovač (cron) každých 15 minut: není kurník po setmění pořád otevřený?
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(checkCoopAtNight(env, FLOCK).catch((e) => console.log("cron chyba", e)));
   },
 };
 

@@ -53,6 +53,8 @@ function openSettings(firstTime = false) {
   document.getElementById("settings-title").textContent = firstTime ? "Ještě dvě otázky" : "Nastavení";
   document.getElementById("settings-intro").hidden = !firstTime;
   document.getElementById("row-sound").hidden = firstTime;
+  document.getElementById("row-push").hidden = firstTime;
+  renderPush();
   placeSearchEl.hidden = true;
   renderSettings();
   settingsEl.hidden = false;
@@ -135,6 +137,82 @@ document.getElementById("seg-sound").addEventListener("click", (e) => {
   if ((b.dataset.v === "0") !== muted) toggleMute();
   playToggleSound();     // při vypnutí už nezazní, při zapnutí jako ukázka
   renderSettings();
+});
+
+// --- Upozornění na telefon (jen tenhle telefon) ---
+// Telefon si u prohlížeče vyžádá „schránku“ pro zprávy a pošle ji našemu serveru.
+// Veřejný klíč appky (stejný jako ve worker/push.js). Tajná polovina je jen v Cloudflare.
+const VAPID_PUBLIC_KEY = "BOomN-z6nt1nRMfs0i9jv3XiNoagO_fg-SV7bIa2w0sWE2ls_MpmR1f55xM4dVxHldyKK25OfNXoJzY1UkEtHcY";
+const pushSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const isStandalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+let pushOn = false;
+
+function setPushText(t) { document.getElementById("push-text").textContent = t; }
+
+async function renderPush() {
+  if (!pushSupported) {
+    setSeg("seg-push", "0");
+    setPushText(isIOS && !isStandalone
+      ? "Na iPhonu nejdřív: Sdílet, Přidat na plochu. Pak appku otevři z plochy."
+      : "Tenhle prohlížeč upozornění neumí.");
+    return;
+  }
+  const reg = await navigator.serviceWorker.ready;
+  pushOn = !!(await reg.pushManager.getSubscription()) && Notification.permission === "granted";
+  setSeg("seg-push", pushOn ? "1" : "0");
+  setPushText(Notification.permission === "denied"
+    ? "Upozornění máš zakázaná. Povol je v nastavení telefonu u téhle appky."
+    : "Když je po setmění kurník pořád otevřený");
+}
+
+// klíč z textu (base64url) na bajty, tak ho chce prohlížeč
+function keyBytes(s) {
+  const b = atob(s.replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(b, (c) => c.charCodeAt(0));
+}
+
+async function sendPushSub(action, sub) {
+  const res = await fetch("/api/push", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, subscription: sub.toJSON(), who: profile }),
+  });
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+
+async function turnPushOn() {
+  setPushText("Zapínám…");
+  if ((await Notification.requestPermission()) !== "granted") return renderPush();
+  const reg = await navigator.serviceWorker.ready;
+  const sub = (await reg.pushManager.getSubscription()) ||
+    (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) }));
+  await sendPushSub("subscribe", sub);
+  await renderPush();
+  setPushText("Zapnuto. Za chvilku by mělo přijít zkušební upozornění.");
+}
+
+async function turnPushOff() {
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  if (sub) {
+    await sendPushSub("unsubscribe", sub).catch(() => {});
+    await sub.unsubscribe();
+  }
+  renderPush();
+}
+
+document.getElementById("seg-push").addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b || !pushSupported) return;
+  playToggleSound();
+  try {
+    if (b.dataset.v === "1" && !pushOn) await turnPushOn();
+    if (b.dataset.v === "0" && pushOn) await turnPushOff();
+  } catch {
+    setPushText("Nepovedlo se, zkus to za chvilku.");
+  }
 });
 
 // Po každých čerstvých datech ze serveru: nejsou ještě úvodní otázky?

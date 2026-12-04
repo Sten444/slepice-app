@@ -341,9 +341,17 @@ function renderGoal(total) {
 // Všechny „stránky“ jsou v jednom HTML. Záložka jen jednu ukáže a ostatní schová.
 let currentPage = "home";
 
-function showPage(name) {
+// dir = odkud nová stránka přijede: "left" / "right" (při swipu), jinak bez animace
+function showPage(name, dir) {
   currentPage = name;
-  document.querySelectorAll(".page").forEach((p) => (p.hidden = p.dataset.page !== name));
+  document.querySelectorAll(".page").forEach((p) => {
+    p.hidden = p.dataset.page !== name;
+    p.classList.remove("slide-left", "slide-right");
+    if (!p.hidden && dir) {
+      void p.offsetWidth;            // restart animace
+      p.classList.add("slide-" + dir);
+    }
+  });
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("is-active", t.dataset.page === name));
   renderCurrentPage();
   window.scrollTo(0, 0);
@@ -359,6 +367,33 @@ function renderCurrentPage() {
 document.querySelectorAll(".tab").forEach((tab) =>
   tab.addEventListener("click", () => showPage(tab.dataset.page)));
 document.getElementById("btn-hall").addEventListener("click", () => showPage("hall"));
+
+// ===== SWIPE: přejetí prstem doleva/doprava přepne záložku =====
+// Pořadí bereme z viditelných záložek (Prodej tam je, jen když je zapnutý).
+// Swipe se nepočítá, když prst začne v grafu (tam se jezdí po čarách),
+// v políčku pro psaní nebo když je otevřené nějaké okno.
+let swipe = null;
+document.addEventListener("touchstart", (e) => {
+  const t = e.touches[0];
+  const blocked = e.touches.length > 1 ||
+    e.target.closest(".stock-chart, input, textarea, .welcome, .unlock");
+  swipe = blocked ? null : { x: t.clientX, y: t.clientY, time: Date.now() };
+}, { passive: true });
+
+document.addEventListener("touchend", (e) => {
+  if (!swipe) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+  const quick = Date.now() - swipe.time < 700;
+  swipe = null;
+  // musí to být hlavně do strany (ne scrollování nahoru/dolů) a aspoň 60 px
+  if (!quick || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  const order = [...document.querySelectorAll(".tab")].filter((tab) => !tab.hidden).map((tab) => tab.dataset.page);
+  const next = order[order.indexOf(currentPage) + (dx < 0 ? 1 : -1)];
+  if (!next) return;                 // na kraji už není kam
+  playTapSound();
+  showPage(next, dx < 0 ? "right" : "left");
+}, { passive: true });
 
 // Vyskakovací odznak: ukáže každý achievement, který tenhle telefon ještě neviděl.
 // Funguje to i pro cizí: když Emilka něco odemkne, Monča to uvidí při dalším otevření.

@@ -66,6 +66,7 @@ body {
   /* 100dvh = skutečně viditelná výška displeje. Staré 100vh počítá
      i s místem pod adresním řádkem, a proto šla stránka popojet dolů. */
   min-height: 100dvh;
+  overflow-x: clip;   /* při swipu stránka na chvíli vyjede do strany, ať nevznikne posuvník */
 }
 
 /* Celá appka je úzký sloupec uprostřed, na mobilu na celou šířku */
@@ -736,6 +737,12 @@ body.night .walker { display: none; }  /* v noci spí v kurníku */
 .tab.is-active { background: linear-gradient(#ffd56e, var(--yolk)); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.15), inset 0 2px 0 rgba(255, 255, 255, 0.5); }
 .page { display: flex; flex-direction: column; gap: 10px; }
 .page[hidden] { display: none; }
+/* příjezd stránky při swipu: z pravé strany (další) nebo z levé (předchozí) */
+.page.slide-right { animation: slide-from-right 0.28s ease-out; }
+.page.slide-left { animation: slide-from-left 0.28s ease-out; }
+@keyframes slide-from-right { from { transform: translateX(40%); opacity: 0; } }
+@keyframes slide-from-left { from { transform: translateX(-40%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .page.slide-right, .page.slide-left { animation: none; } }
 
 /* ===== GRAFY ===== */
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

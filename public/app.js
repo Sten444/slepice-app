@@ -107,6 +107,14 @@ btnAdd.addEventListener("click", (event) => {
   render();
   bounceNumber();
   flyEgg(event.clientX, event.clientY);
+
+  // Desáté vejce dne = oslava, jinak běžný zvuk
+  if (eggs[key] === 10) {
+    playCelebrationSound();
+    eggShower();
+  } else {
+    playEggSound();
+  }
   sendEgg(1);
 });
 
@@ -134,6 +142,27 @@ function flyEgg(x, y) {
   document.body.appendChild(egg);
   setTimeout(() => egg.remove(), 900);
 }
+
+// Oslava: 10 vajíček vyletí z různých míst obrazovky
+function eggShower() {
+  for (let i = 0; i < 10; i++) {
+    setTimeout(() => {
+      flyEgg(Math.random() * window.innerWidth, window.innerHeight * (0.5 + Math.random() * 0.4));
+    }, i * 90);
+  }
+}
+
+// Tlačítko 🔊 / 🔇
+const btnSound = document.getElementById("btn-sound");
+function updateSoundButton() {
+  btnSound.textContent = muted ? "🔇" : "🔊";
+  btnSound.setAttribute("aria-label", muted ? "Zapnout zvuk" : "Vypnout zvuk");
+}
+btnSound.addEventListener("click", () => {
+  toggleMute();
+  updateSoundButton();
+});
+updateSoundButton();
 
 // Hned po načtení: ukážeme kopii a stáhneme čerstvá data
 render();

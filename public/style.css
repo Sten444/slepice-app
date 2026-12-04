@@ -35,7 +35,22 @@ body {
 }
 
 /* ===== HLAVIČKA ===== */
-.header { text-align: center; }
+.header { text-align: center; position: relative; }
+
+/* Tlačítko zvuku v pravém horním rohu hlavičky */
+.btn-sound {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+  background: var(--paper);
+  border: 3px solid var(--wood);
+  border-radius: 50%;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
 .hen {
   font-size: 64px;
   animation: peck 2.5s ease-in-out infinite;  /* slepice zobe */

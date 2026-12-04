@@ -32,9 +32,7 @@ Repo: github.com/Sten444/slepice-app (push na main = automatický deploy přes C
 - Hlídej, aby se hlavní stránka vešla na mobil 375×812 bez scrollu.
 - Plán achievementů je v `ACHIEVEMENTY.md`.
 
-## Stav (4. 12. 2026)
-- Na ostré verzi běží: počítadlo, zvuky, profily, grafika (košík, farma, nebe).
-- HOTOVO JEN LOKÁLNĚ (commitnuto, NEpushnuto): achievementy + Síň slávy, kurník, záložky a stránka Grafy.
-- ČEKÁ SE na uživatele: v D1 Console musí spustit CREATE TABLE achievements a CREATE TABLE coop (přesné příkazy jsou v `schema.sql`). Až napíše „hotovo“: `git push`, počkat na deploy, otestovat ostré API (+1 a hned −1 zpět), poslat odkaz.
-$node_line
+## Stav (5. 12. 2026)
+- Na ostré verzi běží všechno: počítadlo, odznaky, kurník, grafy, prodej, upozornění (Web Push), přidat na plochu („Slepičky“), náhled odkazu.
+- OSTRÝ START 6. 12. 2026: databáze se 5. 12. resetovala (vejce, odznaky, kurník, prodej). Data hejna „domov“ se od teď NIKDY nemažou. Veřejný build musí být oddělený tak, aby se rodinná data nikdy neresetovala.
 - Nápady do budoucna: tipy na přikrm a slepičí fakty (původní fáze 5).

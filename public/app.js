@@ -15,6 +15,8 @@ function remember(newState) {
   localStorage.setItem(CACHE_KEY, JSON.stringify(state));
   render();
   checkNewAchievements();
+  // čerstvá data ze serveru: settings.js se podívá, jestli nechybí úvodní otázky
+  if (typeof afterState === "function") afterState();
 }
 
 // Stáhne aktuální stav z databáze
@@ -93,6 +95,7 @@ pickEl.addEventListener("click", (event) => {
   welcomeEl.hidden = true;
   updateProfileButton();
   messageEl.textContent = GREETING[profile];
+  if (typeof afterState === "function") afterState();
 });
 
 function updateProfileButton() {
@@ -384,17 +387,7 @@ function confetti() {
   }
 }
 
-// Tlačítko zvuku: ikona reproduktoru, nebo přeškrtnutá
-const btnSound = document.getElementById("btn-sound");
-function updateSoundButton() {
-  btnSound.innerHTML = icon(muted ? "mute" : "sound");
-  btnSound.setAttribute("aria-label", muted ? "Zapnout zvuk" : "Vypnout zvuk");
-}
-btnSound.addEventListener("click", () => {
-  toggleMute();
-  updateSoundButton();
-});
-updateSoundButton();
+// Zvuk se zapíná a vypíná v Nastavení (settings.js)
 
 // Hned po načtení: ukážeme kopii a stáhneme čerstvá data
 render();

@@ -86,7 +86,7 @@
     <header class="header">
       <!-- Kdo jsem: ťuknutím se dá profil změnit -->
       <button class="btn-profile" id="btn-profile" aria-label="Změnit profil"></button>
-      <button class="btn-sound" id="btn-sound" aria-label="Vypnout zvuk"></button>
+      <button class="btn-sound" id="btn-settings" aria-label="Nastavení"><svg class="ico"><use href="#i-gear"/></svg></button>
       <!-- Slepice s bublinou, do které píše JavaScript -->
       <div class="hen-wrap">
         <div class="bubble" id="bubble" hidden></div>
@@ -211,6 +211,50 @@
     </div>
   </div>
 
+  <!-- NASTAVENÍ (poprvé jako „Ještě dvě otázky“), ovládá settings.js -->
+  <div class="welcome" id="settings" hidden>
+    <div class="welcome-box settings-box">
+      <h2 id="settings-title">Nastavení</h2>
+      <p id="settings-intro" hidden>Obojí jde kdykoli změnit v Nastavení (ozubené kolečko nahoře).</p>
+
+      <div class="set-row">
+        <b>Kde máte kurník?</b>
+        <small id="place-text">Západ slunce podle průměru pro Česko</small>
+        <div class="seg" id="seg-place">
+          <button data-v="cz">Průměr pro ČR</button>
+          <button data-v="town">Moje obec</button>
+        </div>
+        <div class="place-search" id="place-search" hidden>
+          <div class="place-input-row">
+            <input id="place-input" type="text" placeholder="Název obce" autocomplete="off">
+            <button id="place-go">Hledat</button>
+          </div>
+          <ul class="place-results" id="place-results"></ul>
+        </div>
+      </div>
+
+      <div class="set-row">
+        <b>Chcete evidovat i prodej vajíček?</b>
+        <small>Kdo si kolik vzal a kdo ještě dluží</small>
+        <div class="seg" id="seg-sales">
+          <button data-v="1">Ano</button>
+          <button data-v="0">Ne</button>
+        </div>
+      </div>
+
+      <div class="set-row" id="row-sound">
+        <b>Zvuky</b>
+        <small>Platí jen pro tenhle telefon</small>
+        <div class="seg" id="seg-sound">
+          <button data-v="1">Zapnuto</button>
+          <button data-v="0">Vypnuto</button>
+        </div>
+      </div>
+
+      <button class="btn-add" id="settings-done">Hotovo</button>
+    </div>
+  </div>
+
   <!-- VYSKAKOVACÍ ODZNAK po odemčení achievementu -->
   <div class="unlock" id="unlock" hidden>
     <div class="unlock-box">
@@ -240,6 +284,7 @@
   <script src="achievements.js"></script>
   <script src="app.js"></script>
   <script src="coop.js"></script>
+  <script src="settings.js"></script>
   <script src="charts.js"></script>
 </body>
 </html>

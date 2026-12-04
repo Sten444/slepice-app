@@ -29,7 +29,19 @@ CREATE TABLE IF NOT EXISTS coop (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Nastavení appky (klíč = hodnota), společné pro celé hejno.
+-- flock = hejno. Teď je jen jedno („domov“), později tu budou hejna cizích lidí.
+-- Klíče: setup (úvodní otázky hotové), place (obec jako JSON, nebo prázdné = průměr ČR),
+--        sales (prodej vajec 1/0)
+CREATE TABLE IF NOT EXISTS settings (
+  flock TEXT NOT NULL DEFAULT 'domov',
+  key TEXT NOT NULL,
+  value TEXT NOT NULL,
+  PRIMARY KEY (flock, key)
+);
+
 -- Změny k už existující databázi (spouští se jen jednou, v konzoli D1):
 -- 2026-12-04: sloupec „kdo vejce zapsal“
 --   ALTER TABLE eggs ADD COLUMN who TEXT;
 -- 2026-12-04: tabulky achievements a coop (příkazy CREATE TABLE výše)
+-- 2026-12-04: tabulka settings (příkaz CREATE TABLE výše)

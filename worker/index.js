@@ -62,9 +62,52 @@ export default {
       return json(await loadState(env));
     }
 
+    // POST /api/settings → změna jednoho nastavení { key, value }
+    if (url.pathname === "/api/settings" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const value = cleanSetting(body.key, body.value);
+      if (value === null) return json({ error: "Špatná data" }, 400);
+      // INSERT … ON CONFLICT = když klíč už existuje, jen přepiš hodnotu („upsert“)
+      await env.DB
+        .prepare("INSERT INTO settings (flock, key, value) VALUES (?, ?, ?) ON CONFLICT (flock, key) DO UPDATE SET value = excluded.value")
+        .bind(FLOCK, body.key, value).run();
+      return json(await loadState(env));
+    }
+
     return json({ error: "Nenalezeno" }, 404);
   },
 };
+
+// Hejno: zatím jedno společné. Až půjde appka do světa, přijde z kódu hejna.
+const FLOCK = "domov";
+
+// Kontrola nastavení: vrátí bezpečnou hodnotu jako text, nebo null (= odmítnout)
+function cleanSetting(key, value) {
+  if (key === "setup") return value === "done" ? "done" : null;
+  if (key === "sales") return value === "1" || value === "0" ? value : null;
+  if (key === "place") {
+    if (value === "") return "";                    // prázdné = průměr pro ČR
+    const p = typeof value === "object" && value ? value : {};
+    const lat = Number(p.lat), lon = Number(p.lon);
+    if (typeof p.name !== "string" || !p.name || p.name.length > 80) return null;
+    if (!(lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180)) return null;
+    return JSON.stringify({ name: p.name, lat: +lat.toFixed(4), lon: +lon.toFixed(4) });
+  }
+  return null;
+}
+
+// Načte nastavení hejna. Když tabulka ještě neexistuje, vrátí null
+// (appka pak jen nezobrazí úvodní otázky, ale jinak funguje dál).
+async function loadSettings(env) {
+  try {
+    const rows = (await env.DB.prepare("SELECT key, value FROM settings WHERE flock = ?").bind(FLOCK).all()).results;
+    const s = {};
+    for (const r of rows) s[r.key] = r.key === "place" && r.value ? JSON.parse(r.value) : r.value;
+    return s;
+  } catch {
+    return null;
+  }
+}
 
 // Celý stav appky: vejce po dnech, achievementy, rekord a žebříček
 async function loadState(env) {
@@ -103,7 +146,9 @@ async function loadState(env) {
     .prepare("SELECT action, day, time, who FROM coop ORDER BY id DESC LIMIT 1")
     .first();
 
-  return { days, achievements, stats: { record, board }, coop };
+  const settings = await loadSettings(env);
+
+  return { days, achievements, stats: { record, board }, coop, settings };
 }
 
 // Pomocník: odpověď ve formátu JSON

@@ -54,6 +54,7 @@ function openSettings(firstTime = false) {
   document.getElementById("settings-intro").hidden = !firstTime;
   document.getElementById("row-sound").hidden = firstTime;
   document.getElementById("row-push").hidden = firstTime;
+  document.getElementById("row-install").hidden = firstTime || isStandalone;
   renderPush();
   placeSearchEl.hidden = true;
   renderSettings();
@@ -220,4 +221,5 @@ document.getElementById("seg-push").addEventListener("click", async (e) => {
 function afterState() {
   const s = state.settings;
   if (s && !s.setup && !setupAnswered && profile && welcomeEl.hidden && settingsEl.hidden) openSettings(true);
+  else if (typeof maybeOfferInstall === "function") maybeOfferInstall();
 }

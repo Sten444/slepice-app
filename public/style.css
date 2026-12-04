@@ -938,3 +938,24 @@ body.night .walker { display: none; }  /* v noci spí v kurníku */
 .coop.is-late .coop-sun { color: var(--barn-red); opacity: 1; font-size: 14px; }
 @keyframes late-pulse { 50% { box-shadow: 0 4px 0 rgba(181, 64, 47, 0.35), 0 0 0 4px rgba(181, 64, 47, 0.18); } }
 @media (prefers-reduced-motion: reduce) { .coop.is-late { animation: none; } }
+
+/* ===== Přidat na plochu ===== */
+.install-icon { width: 72px; height: 72px; border-radius: 18px; box-shadow: 0 4px 10px rgba(122, 85, 52, 0.25); }
+.install-box p { margin: 6px 0 12px; }
+.install-steps { list-style: none; padding: 0; margin: 0 0 6px; text-align: left; }
+.install-steps li {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 10px 6px; border-bottom: 2px dashed rgba(122, 85, 52, 0.2); font-size: 17px;
+}
+.install-steps li:last-child { border-bottom: none; }
+.step-n {
+  flex: none; width: 28px; height: 28px; border-radius: 50%;
+  background: linear-gradient(#ffd56e, var(--yolk)); display: grid; place-items: center; font-weight: 700;
+}
+.install-glyph {
+  width: 30px; height: 30px; padding: 3px; border-radius: 8px; background: #fff;
+  fill: none; stroke: #1a73e8; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+.install-other { font-size: 16px; }
+#install-open { width: 100%; }

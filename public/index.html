@@ -23,7 +23,7 @@
   <link rel="icon" href="icons/icon-192.png">
   <!-- iPhone si bere ikonu odsud -->
   <link rel="apple-touch-icon" href="icons/icon-180.png">
-  <meta name="apple-mobile-web-app-title" content="Slepice">
+  <meta name="apple-mobile-web-app-title" content="Slepičky">
 </head>
 <body>
   <!-- POZADÍ: nebe se sluncem/měsícem a farma dole.
@@ -307,6 +307,12 @@
         </div>
       </div>
 
+      <div class="set-row" id="row-install" hidden>
+        <b>Ikona na ploše</b>
+        <small>Appka se pak otevře jako opravdová aplikace</small>
+        <div class="seg"><button id="install-open">Přidat na plochu</button></div>
+      </div>
+
       <button class="btn-add" id="settings-done">Hotovo</button>
     </div>
   </div>
@@ -324,6 +330,33 @@
   </div>
 
   <!-- UVÍTÁNÍ „Kdo jsi?“: ukáže se při prvním otevření nebo po ťuknutí na profil -->
+  <!-- PŘIDAT NA PLOCHU: Android = jedno tlačítko, iPhone = obrázkový návod. Ovládá install.js -->
+  <div class="welcome" id="install" hidden>
+    <div class="welcome-box install-box">
+      <img src="icons/icon-192.png" alt="" class="install-icon">
+      <h2>Slepičky na plochu</h2>
+      <p>Ikona na ploše telefonu, appka hned po ruce. A půjdou zapnout upozornění na kurník.</p>
+
+      <div id="install-android" hidden>
+        <button class="btn-add" id="install-go">Přidat na plochu</button>
+      </div>
+
+      <ol class="install-steps" id="install-ios" hidden>
+        <li><span class="step-n">1</span> Dole ťukni na
+          <svg class="install-glyph" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" /><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2" /></svg>
+          <b>Sdílet</b></li>
+        <li><span class="step-n">2</span> Pak vyber
+          <svg class="install-glyph" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.5v7M8.5 12h7" /></svg>
+          <b>Přidat na plochu</b></li>
+        <li><span class="step-n">3</span> Vpravo nahoře ťukni na <b>Přidat</b></li>
+      </ol>
+
+      <p class="install-other" id="install-other" hidden>V menu prohlížeče (tři tečky) vyber <b>Přidat na plochu</b> nebo <b>Nainstalovat aplikaci</b>.</p>
+
+      <button class="btn-undo" id="install-later">Teď ne</button>
+    </div>
+  </div>
+
   <div class="welcome" id="welcome" hidden>
     <div class="welcome-box">
       <h2>Kdo jsi?</h2>
@@ -343,5 +376,6 @@
   <script src="settings.js"></script>
   <script src="sales.js"></script>
   <script src="charts.js"></script>
+  <script src="install.js"></script>
 </body>
 </html>

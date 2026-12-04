@@ -124,7 +124,6 @@ body {
 .pick button.is-me { background: #fde9b5; border-color: var(--barn-red); }
 .pick svg { width: 100%; height: auto; display: block; }
 .pick strong { display: block; font-size: 18px; }
-.pick small { opacity: 0.75; }
 
 .hen {
   font-size: 44px;

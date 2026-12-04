@@ -22,7 +22,6 @@ const CHARACTERS = {
   // ---- MONČA: blondýnka, farmářka (červený šátek, lacláče) ----
   monca: {
     name: "Monča",
-    role: "farmářka",
     svg: `
       <!-- dlouhé blond vlasy vzadu a copánky -->
       <ellipse cx="60" cy="70" rx="36" ry="36" fill="#f2c94c"/>
@@ -52,7 +51,6 @@ const CHARACTERS = {
   // ---- EMILKA: brunetka, zahradnice (drdol, kytka, zelená zástěra) ----
   emilka: {
     name: "Emilka",
-    role: "zahradnice",
     svg: `
       <!-- hnědé vlasy a drdol -->
       <circle cx="60" cy="30" r="13" fill="#6b3e26"/>
@@ -83,7 +81,6 @@ const CHARACTERS = {
   // ---- DAN: farmář s velkým kloboukem (kostkovaná košile, stéblo v puse) ----
   dan: {
     name: "Dan",
-    role: "farmář",
     svg: `
       <!-- kostkovaná červená košile -->
       ${body("#b5402f")}

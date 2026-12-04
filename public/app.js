@@ -74,7 +74,6 @@ function showWelcome() {
     <button data-id="${id}" class="${id === profile ? "is-me" : ""}">
       ${characterSVG(id)}
       <strong>${c.name}</strong>
-      <small>${c.role}</small>
     </button>
   `).join("");
   welcomeEl.hidden = false;

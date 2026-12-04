@@ -9,10 +9,20 @@ let state = JSON.parse(localStorage.getItem(CACHE_KEY)) ||
   { days: {}, achievements: [], stats: { record: null, board: {} } };
 let eggs = state.days;
 
+// Ťuknutí, která server ještě nepotvrdil: { "2026-12-04": 3 }.
+// Přičítají se k číslům ze serveru, takže při rychlém klikání číslo neposkakuje zpátky.
+const pending = {};
+// Fronta: požadavky na server jdou jeden po druhém, ve stejném pořadí jako ťuknutí
+let queue = Promise.resolve();
+const enqueue = (job) => (queue = queue.then(job, job));
+
 function remember(newState) {
+  localStorage.setItem(CACHE_KEY, JSON.stringify(newState));
   state = newState;
   eggs = state.days;
-  localStorage.setItem(CACHE_KEY, JSON.stringify(state));
+  for (const [day, n] of Object.entries(pending)) {
+    if (n) eggs[day] = Math.max(0, (eggs[day] || 0) + n);
+  }
   render();
   checkNewAchievements();
   // čerstvá data ze serveru: settings.js se podívá, jestli nechybí úvodní otázky
@@ -20,7 +30,10 @@ function remember(newState) {
 }
 
 // Stáhne aktuální stav z databáze
-async function loadEggs() {
+function loadEggs() {
+  return enqueue(fetchState);
+}
+async function fetchState() {
   try {
     const res = await fetch("/api/eggs");
     if (!res.ok) throw new Error(res.status);
@@ -31,23 +44,31 @@ async function loadEggs() {
 }
 
 // Pošle +1 nebo -1 do databáze a převezme nový stav
-async function sendEgg(delta) {
-  try {
-    const res = await fetch("/api/eggs", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ day: dayKey(), delta, who: profile }),
-    });
-    if (!res.ok) throw new Error(res.status);
-    remember(await res.json());
-  } catch {
-    showOffline();
-    loadEggs(); // vrátíme čísla na skutečný stav
-  }
+// (číslo na obrazovce už je změněné, tady se jen zařadí do fronty)
+function sendEgg(delta) {
+  const day = dayKey();
+  pending[day] = (pending[day] || 0) + delta;
+  enqueue(async () => {
+    try {
+      const res = await fetch("/api/eggs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ day, delta, who: profile }),
+      });
+      if (!res.ok) throw new Error(res.status);
+      const data = await res.json();
+      pending[day] -= delta;           // server to potvrdil
+      remember(data);
+    } catch {
+      pending[day] -= delta;           // nepovedlo se: vrátíme čísla na skutečný stav
+      showOffline();
+      await fetchState();
+    }
+  });
 }
 
 function showOffline() {
-  messageEl.textContent = "Kdák, nejde internet 📵 Zkus to za chvilku.";
+  messageEl.textContent = "Kdák, nejde internet. Zkus to za chvilku.";
 }
 
 // Dnešní datum ve tvaru 2026-12-04 (podle místního času)
@@ -69,7 +90,7 @@ const btnUndo = document.getElementById("btn-undo");
 // Uloží se do telefonu, takže se appka ptá jen poprvé.
 const PROFILE_KEY = "slepice-profil";
 let profile = localStorage.getItem(PROFILE_KEY); // "monca" | "emilka" | "dan" | null
-const GREETING = { monca: "Ahoj Mončo! 👋", emilka: "Ahoj Emilko! 👋", dan: "Ahoj Dane! 👋" };
+const GREETING = { monca: "Ahoj Mončo!", emilka: "Ahoj Emilko!", dan: "Ahoj Dane!" };
 
 const welcomeEl = document.getElementById("welcome");
 const pickEl = document.getElementById("pick");
@@ -100,18 +121,18 @@ pickEl.addEventListener("click", (event) => {
 });
 
 function updateProfileButton() {
-  btnProfile.innerHTML = profile ? characterSVG(profile, true) : "❔";
+  btnProfile.innerHTML = profile ? characterSVG(profile, true) : "?";
 }
 btnProfile.addEventListener("click", showWelcome);
 
 // ===== 3) VTIPNÉ HLÁŠKY podle dnešního počtu =====
 function messageFor(count) {
   if (count === 0) return "Holky se teprve rozcvičujou…";
-  if (count < 4) return "Dobrý začátek, kdák! 🐣";
-  if (count < 8) return "Kurník jede na plný výkon 💪";
-  if (count < 12) return "To je ale snůška! 🌾";
-  if (count === 12) return "Všech 12 holek makalo! 🏆";
-  return "Víc vajec než slepic?! Někdo podvádí 🕵️";
+  if (count < 4) return "Dobrý začátek, kdák!";
+  if (count < 8) return "Kurník jede na plný výkon!";
+  if (count < 12) return "To je ale snůška!";
+  if (count === 12) return "Všech 12 holek makalo!";
+  return "Víc vajec než slepic?! Někdo podvádí.";
 }
 
 // ===== 4) VYKRESLENÍ: přepíše čísla a graf podle dat =====
@@ -203,8 +224,8 @@ function renderBasket(count) {
 const henEl = document.getElementById("hen");
 const bubbleEl = document.getElementById("bubble");
 const PHRASES = [
-  "Kdák!", "To jsem byla já!", "Ještě jedno?", "Kdo-kdák! 🎶", "Čerstvé!",
-  "Nemáš červíka?", "Dneska makám!", "Pro tebe!", "Bio kvalita 🌿", "Kdák kdák!",
+  "Kdák!", "To jsem byla já!", "Ještě jedno?", "Kdo-kdák!", "Čerstvé!",
+  "Nemáš červíka?", "Dneska makám!", "Pro tebe!", "Bio kvalita!", "Kdák kdák!",
 ];
 let bubbleTimer;
 
@@ -251,17 +272,17 @@ async function findSecret(id) {
 // ===== EASTER EGG 2: tajná nota vyřezaná do cedule =====
 // Zahraje celou sloku a slepice k tomu „zpívá“ v bublině.
 const LYRICS = [
-  [0, "Starý farmář farmu měl…"], [3.6, "ijá ijá jó! 🎶"],
+  [0, "Starý farmář farmu měl…"], [3.6, "ijá ijá jó!"],
   [4.6, "A na farmě slepice měl…"], [8.0, "ijá ijá jó!"],
   [9.0, "Tady kvok kvok…"], [10.4, "…tam kvok kvok!"],
-  [11.8, "Starý farmář farmu měl…"], [15.2, "IJÁ IJÁ JÓ! 🐔"],
+  [11.8, "Starý farmář farmu měl…"], [15.2, "IJÁ IJÁ JÓ!"],
 ];
 let songPlaying = false;
 document.getElementById("secret-note").addEventListener("click", (e) => {
   e.stopPropagation();
   if (songPlaying) return;
   const length = playSecretSong();
-  if (!length) { bubbleEl.textContent = "Zapni si zvuk 🔇"; bubbleEl.hidden = false; return; }
+  if (!length) { bubbleEl.textContent = "Zapni si zvuk!"; bubbleEl.hidden = false; return; }
   songPlaying = true;
   clearTimeout(bubbleTimer);
   for (const [at, text] of LYRICS) {
@@ -305,18 +326,14 @@ btnAdd.addEventListener("click", (event) => {
   const best = state.stats.record;
   const newRecord = best && best.day !== key && eggs[key] === best.count + 1;
 
-  // Každé vejce zahraje další tón písničky „Starý farmář farmu měl“.
-  // 10. vejce a rekord = déšť vajíček s třpytkou, 12. vejce (plný kurník) = celá věta.
+  // Každé vejce zahraje o tón vyšší kalimbu (až do 12.).
+  // 12. vejce (plný košík) = cinknutí a déšť vajíček, rekord = déšť vajíček.
   playEggSound(eggs[key]);
-  if (eggs[key] === 10 || newRecord) {
-    playSparkle();
-    eggShower();
-  }
-  if (eggs[key] === 12) {
-    setTimeout(playFarmLine, 700);
-    bubbleEl.textContent = "Ijá ijá jó! 🎶";
-  }
-  if (newRecord) messageEl.textContent = `🏆 Nový rekord! ${eggs[key]} vajec za den!`;
+  if (eggs[key] === 12) playSparkle();
+  if (eggs[key] === 12 || newRecord) eggShower();
+  if (eggs[key] === 12) bubbleEl.textContent = "Plný košík!";
+  lastEggTap = Date.now();
+  if (newRecord) messageEl.textContent = `Nový rekord! ${eggs[key]} vajec za den!`;
   sendEgg(1);
 });
 
@@ -362,11 +379,11 @@ const goalFill = document.getElementById("goal-fill");
 function renderGoal(total) {
   const next = nextMilestone(total);
   if (!next) {
-    goalText.textContent = "🐉 Všechny milníky splněny. Legendy!";
+    goalText.textContent = "Všechny milníky splněny. Legendy!";
     goalFill.style.width = "100%";
     return;
   }
-  goalText.textContent = `${next.icon} ${next.name}: zbývá ${next.left} ${next.left === 1 ? "vejce" : next.left < 5 ? "vejce" : "vajec"}`;
+  goalText.textContent = `${next.name}: zbývá ${next.left} ${next.left === 1 ? "vejce" : next.left < 5 ? "vejce" : "vajec"}`;
   goalFill.style.width = `${Math.round(next.progress * 100)}%`;
 }
 
@@ -521,13 +538,17 @@ function checkNewAchievements() {
   if (unlockEl.hidden) showNextPopup();
 }
 
+let lastEggTap = 0;
 function showNextPopup() {
   if (!unlockEl.hidden) return;    // jeden odznak naráz, další počkají ve frontě
+  // když někdo zrovna rychle ťuká vejce, počkáme, až přestane
+  // (jinak by mu okno vyskočilo pod prst a omylem ho zavřel)
+  if (Date.now() - lastEggTap < 1500) return setTimeout(showNextPopup, 500);
   const a = popupQueue.shift();
   if (!a) return;
   const info = achievementInfo(a.id);
   if (!info) return showNextPopup();
-  document.getElementById("unlock-icon").textContent = info.icon;
+  document.getElementById("unlock-icon").innerHTML = medalSVG(info.id);
   document.getElementById("unlock-name").textContent = info.name + (info.year ? ` ${info.year}` : "");
   document.getElementById("unlock-desc").textContent = info.desc;
   document.getElementById("unlock-who").innerHTML = a.who

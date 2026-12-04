@@ -131,7 +131,7 @@ function renderStock() {
   svg.addEventListener("pointerleave", () => {
     lineEl.setAttribute("visibility", "hidden");
     dotEl.setAttribute("visibility", "hidden");
-    tip.textContent = "Přejeď prstem po grafu 👆";
+    tip.textContent = "Přejeď prstem po grafu";
   });
 }
 

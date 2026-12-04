@@ -70,10 +70,67 @@ const coopDialog = document.getElementById("coop-dialog");
 const coopTimeEl = document.getElementById("coop-time");
 coopPicEl.innerHTML = COOP_SVG;
 
+// ===== ZÁPAD SLUNCE =====
+// Astronomický vzorec („sunrise equation“): z data a polohy spočítá,
+// kdy slunce zapadne. Počítá se v telefonu, internet není potřeba.
+// Bez zadané obce bereme střed Česka (rozdíl napříč ČR je asi ±15 minut).
+const CZ_CENTER = { lat: 49.8, lon: 15.5 };
+
+function sunsetTime(date, lat, lon) {
+  const rad = Math.PI / 180;
+  const jd = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12) / 86400000 + 2440587.5;
+  const n = Math.round(jd - 2451545 + 0.0008);                 // dny od roku 2000
+  const jStar = n - lon / 360;                                  // místní poledne
+  const M = (357.5291 + 0.98560028 * jStar) % 360;              // poloha Země na oběžné dráze
+  const C = 1.9148 * Math.sin(M * rad) + 0.02 * Math.sin(2 * M * rad) + 0.0003 * Math.sin(3 * M * rad);
+  const L = (M + C + 282.9372) % 360;                           // kde je slunce na obloze
+  const transit = 2451545 + jStar + 0.0053 * Math.sin(M * rad) - 0.0069 * Math.sin(2 * L * rad);
+  const sinD = Math.sin(L * rad) * Math.sin(23.4397 * rad);     // sklon slunce
+  const cosD = Math.cos(Math.asin(sinD));
+  const cosW = (Math.sin(-0.833 * rad) - Math.sin(lat * rad) * sinD) / (Math.cos(lat * rad) * cosD);
+  const w = Math.acos(Math.min(1, Math.max(-1, cosW))) / rad;   // půlka dne ve stupních
+  return new Date((transit + w / 360 - 2440587.5) * 86400000);
+}
+const hhmm = (d) => d.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
+const coopSunEl = document.getElementById("coop-sun");
+const coopCard = document.getElementById("coop");
+let foxWarned = false;
+
+// Řádek se západem slunce a varování, když je po setmění pořád otevřeno
+function renderSunset(open) {
+  const place = state.settings?.place?.name ? state.settings.place : null;
+  const { lat, lon } = place || CZ_CENTER;
+  const sunset = sunsetTime(new Date(), lat, lon);
+  const closeBy = new Date(sunset.getTime() + 30 * 60000);     // slepice jdou spát kolem západu
+  const now = new Date();
+  const late = open && now > closeBy;
+  const soon = open && !late && now > new Date(sunset.getTime() - 15 * 60000);
+
+  coopCard.classList.toggle("is-late", late);
+  coopCard.classList.toggle("is-soon", soon);
+  coopSunEl.innerHTML = late
+    ? `<b>Je tma, zavři holky! Lišky!</b>`
+    : soon
+      ? `Holky jdou spát, zavřít do ${hhmm(closeBy)}`
+      : `Západ slunce ${hhmm(sunset)}${place ? "" : " (ČR)"}, zavřít do ${hhmm(closeBy)}`;
+
+  // slepice jednou zakřičí (jen když je appka otevřená na hlavní stránce)
+  if (late && !foxWarned && currentPage === "home") {
+    foxWarned = true;
+    bubbleEl.textContent = "Lišky!";
+    bubbleEl.hidden = false;
+    clearTimeout(bubbleTimer);
+    bubbleTimer = setTimeout(() => (bubbleEl.hidden = true), 2500);
+    playKvokSound();
+  }
+  if (!late) foxWarned = false;
+}
+
 function renderCoop(coop) {
   const open = coop?.action === "open";
   coopPicEl.className = "coop-pic " + (open ? "is-open" : "is-closed");
   btnCoop.innerHTML = open ? `${icon("lock")} Zavřít` : `${icon("unlock")} Otevřít`;
+  renderSunset(open);
 
   if (!coop) {
     coopStatusEl.innerHTML = "Zatím nikdo nezapsal";
@@ -119,6 +176,9 @@ document.getElementById("coop-confirm").addEventListener("click", async () => {
     loadEggs();
   }
 });
+
+// Každou minutu přepočítáme (aby se varování ukázalo, i když appka jen leží otevřená)
+setInterval(() => renderCoop(state.coop), 60000);
 
 // Hned po načtení ukážeme poslední známý stav kurníku
 renderCoop(state.coop);

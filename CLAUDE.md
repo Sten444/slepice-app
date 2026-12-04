@@ -21,6 +21,10 @@ Repo: github.com/Sten444/slepice-app (push na main = automatický deploy přes C
   - `coop.js`: animovaný kurník otevřeno/zavřeno s časem. `charts.js`: stránka Grafy (graf „jako akcie“ s posuvníkem a rozsahy 1T/1M/3M/1R, měsíce, dny v týdnu, kdo kolik).
 - `sounds.js`: jemné syntetické zvuky (sine/triangle, lowpass + kompresor, pentatonika). Každá akce má svůj zvuk (`playEggSound(count)`, `playDoorSound(open)`, `playCoinSound`, `playKvokSound`…), ostatní tlačítka `playTapSound`.
 - Easter egg: ťuknutí na slepici v hlavičce = kvok + tajný osobní odznak `kvok:<kdo>` přes `POST /api/secret` (povolené id jsou v `SECRETS` ve `worker/achievements.js`).
+- ŽÁDNÁ EMOJI v UI (ani v textech). Ikony odznaků kreslí `medalSVG(id)` v art.js (kov podle vzácnosti, kresba v `MEDAL_GLYPHS`). Nový odznak = přidat kresbu tam.
+- Rychlé ťukání: požadavky na server jdou přes frontu (`enqueue` v app.js) a nepotvrzené změny drží `pending`, takže číslo neposkakuje.
+- Zvuk vajec: kalimba stoupající do 12. vejce (`EGG_STEPS`), cinknutí + déšť vajec až u 12. Písnička Starý farmář hraje JEN tajná nota.
+- Západ slunce: `sunsetTime()` v coop.js (vzorec, bez internetu), bez obce střed ČR. Karta kurníku varuje 15 min před a červeně 30 min po západu.
 - `worker/index.js`: API `/api/eggs` (GET stav, POST {day, delta ±1, who}) a `/api/coop` (POST {action open/close, day, time HH:MM, who}). `worker/achievements.js`: pravidla odznaků (vyhodnocuje server).
 - Databáze Cloudflare D1 `slepice-db` (binding DB). Schéma a historie změn jsou v `schema.sql`. Změny DB dělá uživatel v D1 Console, VŽDY dřív, než se pushne kód, který je potřebuje.
 - Lokální náhled: `.claude/launch.json` „slepice“ (port 4403) spouští `tools/dev-server.mjs`. Ten pouští OPRAVDOVÝ worker nad SQLite v paměti (node:sqlite), `/dev/sql?q=` spustí SQL jen lokálně. `wrangler dev` tu nefunguje. Node je v `%USERPROFILE%\nodejs`.

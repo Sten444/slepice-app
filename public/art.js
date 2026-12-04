@@ -172,3 +172,86 @@ if (henSlot) henSlot.innerHTML = HEN_BIG_SVG;
   sky.insertAdjacentHTML("beforeend", stars +
     `<div class="cloud c1">${cloud}</div><div class="cloud c2">${cloud}</div><div class="cloud c3">${cloud}</div>`);
 })();
+
+// ===== MEDAILE ODZNAKŮ =====
+// Každý odznak = kovová medaile se stuhou a malou kresbou uprostřed.
+// Kov podle vzácnosti: bronz, stříbro, zlato, fialová legenda, růžová pro osobní.
+const MEDAL_METALS = {
+  bronze: ["#f3be8c", "#a65f2b", "#fde6cf"],
+  silver: ["#f7f7f7", "#9da2ab", "#fbfbfc"],
+  gold:   ["#ffe58a", "#d3921a", "#fff4c8"],
+  purple: ["#dcbfff", "#7446bd", "#f3e9ff"],
+  rose:   ["#f8bcb0", "#bf5645", "#fde9e4"],
+};
+document.getElementById("sprite").querySelector("defs").insertAdjacentHTML("beforeend",
+  Object.entries(MEDAL_METALS).map(([k, [light, dark]]) =>
+    `<linearGradient id="g-m-${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${light}"/><stop offset="1" stop-color="${dark}"/></linearGradient>`).join(""));
+
+// Kresby doprostřed medaile (kreslené do čtverce 24 × 24)
+const INK = "#5a3a1e";
+const flame = (n) => `
+  <path d="M12 1.5Q19 8 16.5 13.5Q20 12 19 7.5Q22.5 13 19.5 18.5Q16.5 22.5 12 22.5Q6 22.5 4.8 16.8Q4 11 8.8 7.5Q8.2 11.5 10.3 12.6Q8.4 6 12 1.5Z" fill="#e8612c"/>
+  <path d="M12 10Q16 14 15.5 17.5Q15 21 12 21Q8.5 21 8.5 17.5Q8.5 14.5 12 10Z" fill="#f6c343"/>
+  <text x="12" y="20.3" text-anchor="middle" font-size="7" font-weight="800" fill="${INK}">${n}</text>`;
+const bigNumber = (goal) => goal >= 1000
+  ? `<text x="12" y="14" text-anchor="middle" font-size="${goal >= 100000 ? 10 : 12}" font-weight="800" fill="${INK}">${goal / 1000}</text>
+     <text x="12" y="21" text-anchor="middle" font-size="5.5" font-weight="700" fill="${INK}">tisíc</text>`
+  : `<text x="12" y="16.5" text-anchor="middle" font-size="11" font-weight="800" fill="${INK}">${goal}</text>`;
+
+const MEDAL_GLYPHS = {
+  "prvni-vejce": `<use href="#egg" x="5" y="1" width="14" height="20"/>`,
+  "novy-rok": `<g stroke="#d93a2b" stroke-width="1.8" stroke-linecap="round"><path d="M12 12V3M12 12L18.5 5.5M12 12H21M12 12L18.5 18.5M12 12V21M12 12L5.5 18.5M12 12H3M12 12L5.5 5.5"/></g>
+    <g fill="#f4b63c"><circle cx="12" cy="3" r="1.6"/><circle cx="21" cy="12" r="1.6"/><circle cx="12" cy="21" r="1.6"/><circle cx="3" cy="12" r="1.6"/></g><circle cx="12" cy="12" r="2.2" fill="#f4b63c"/>`,
+  "stedry-den": `<path d="M12 3L17.5 10H14.8L19.5 17H4.5L9.2 10H6.5Z" fill="#3f7a2a"/><rect x="10.8" y="17" width="2.4" height="4" fill="#6d4a2c"/>
+    <circle cx="12" cy="2.6" r="1.8" fill="#f4b63c"/><g fill="#d93a2b"><circle cx="10" cy="12.5" r="1"/><circle cx="14.5" cy="15" r="1"/><circle cx="13" cy="8.5" r=".9"/></g>`,
+  "velikonoce": `<path d="M12 2C16.5 2 19 9.5 19 14 19 18.5 16 22 12 22S5 18.5 5 14C5 9.5 7.5 2 12 2Z" fill="#f6a7a0"/>
+    <path d="M5.6 11L8 9 10 11 12 9 14 11 16 9 18.4 11M5.2 16L7.5 14 9.8 16 12 14 14.2 16 16.5 14 18.8 16" stroke="#fff" stroke-width="1.4" fill="none" stroke-linejoin="round"/>`,
+  "ranni-ptace": `<path d="M6 17A6 6 0 0 1 18 17Z" fill="#f4b63c"/><path d="M2.5 17.2H21.5" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/>
+    <g stroke="#e0962a" stroke-width="1.8" stroke-linecap="round"><path d="M12 5.5V8.5M5 8.8L6.8 10.6M19 8.8L17.2 10.6M2.8 13.5H4.8M19.2 13.5H21.2"/></g>`,
+  "patek-13": `<path d="M5 19Q4.5 10 6.5 6.5L7.8 2.8 11 7H13L16.2 2.8 17.5 6.5Q19.5 10 19 19Q12 22.5 5 19Z" fill="#2a1f1a"/>
+    <ellipse cx="9.3" cy="12.5" rx="1.5" ry="2" fill="#f6d045"/><ellipse cx="14.7" cy="12.5" rx="1.5" ry="2" fill="#f6d045"/>
+    <path d="M11.2 16H12.8L12 17Z" fill="#f6a7a0"/>`,
+  "ups-mistr": `<path d="M8.5 6L4 10.5 8.5 15M4 10.5H14.5A5 5 0 0 1 14.5 20.5H10" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  "kvok": `<use href="#hen-shape" x="1" y="2" width="22" height="20" style="--hen:#fbf6ec; --wing:#ddd2bf"/>`,
+  "nota": `<use href="#i-note" x="2" y="2" width="20" height="20" style="color:${INK}"/>`,
+  "plny-kurnik": `<use href="#i-basket" x="1" y="1" width="22" height="22" style="color:${INK}"/>`,
+  "anomalie": `<path d="M12 12A2 2 0 1 1 14 14 4 4 0 1 1 10 10 6 6 0 1 1 16 16 8 8 0 1 1 8 8" stroke="#7446bd" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+  "mesic-300": `<rect x="3.5" y="4.5" width="17" height="16.5" rx="2.5" fill="#fff" stroke="${INK}" stroke-width="1.6"/>
+    <path d="M3.5 7A2.5 2.5 0 0 1 6 4.5H18A2.5 2.5 0 0 1 20.5 7V9H3.5Z" fill="#d93a2b"/>
+    <text x="12" y="18.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="${INK}">300</text>`,
+};
+
+function medalMetal(id) {
+  const goal = Number((id.match(/^celkem-(\d+)$/) || [])[1]);
+  if (goal) return goal >= 100000 ? "purple" : goal >= 5000 ? "gold" : goal >= 1000 ? "silver" : "bronze";
+  const streak = Number((id.match(/^serie-(\d+)$/) || [])[1]);
+  if (streak) return streak >= 50 ? "gold" : streak >= 30 ? "silver" : "bronze";
+  if (id === "anomalie") return "purple";
+  if (id === "mesic-300") return "silver";
+  if (id === "plny-kurnik") return "bronze";
+  if (["ranni-ptace", "patek-13", "ups-mistr", "kvok", "nota"].includes(id)) return "rose";
+  return "gold";
+}
+
+// medalSVG("celkem-1000") → SVG medaile. hidden = tajný a ještě nezískaný (místo kresby „?“)
+function medalSVG(id, hidden = false) {
+  const metal = medalMetal(id);
+  const goal = Number((id.match(/^celkem-(\d+)$/) || [])[1]);
+  const streak = Number((id.match(/^serie-(\d+)$/) || [])[1]);
+  const glyph = hidden
+    ? `<text x="12" y="18" text-anchor="middle" font-size="16" font-weight="800" fill="${INK}">?</text>`
+    : goal ? bigNumber(goal) : streak ? flame(streak) : MEDAL_GLYPHS[id] || "";
+  return `
+  <svg class="medal" viewBox="0 0 48 56" aria-hidden="true">
+    <path d="M15.5 33L10 54 17 50.5 21 55.5 24.5 37Z" fill="#b5402f"/>
+    <path d="M32.5 33L38 54 31 50.5 27 55.5 23.5 37Z" fill="#3c6fb0"/>
+    <path d="M17 33L12.5 50.5M31 33L35.5 50.5" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/>
+    <circle cx="24" cy="24" r="21" fill="url(#g-m-${metal})"/>
+    <circle cx="24" cy="24" r="20.5" fill="none" stroke="#000" stroke-opacity=".15"/>
+    <circle cx="24" cy="24" r="18" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.3" stroke-dasharray="1.4 2.3"/>
+    <circle cx="24" cy="24" r="15.5" fill="${MEDAL_METALS[metal][2]}"/>
+    <circle cx="24" cy="24" r="15.5" fill="none" stroke="#000" stroke-opacity=".1" stroke-width="1.2"/>
+    <path d="M10.5 17.5A15 15 0 0 1 21 8" stroke="#fff" stroke-opacity=".8" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <g transform="translate(12 12)">${glyph}</g>
+  </svg>`;
+}

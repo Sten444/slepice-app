@@ -25,6 +25,19 @@ function ctx() {
     master = audio.createGain();
     master.gain.value = 0.8;
     master.connect(soft).connect(comp).connect(audio.destination);
+    // jemný dozvuk: tichá ozvěna, která se pár krát zopakuje a ztmavne,
+    // díky ní tóny zní „v prostoru“, ne suše
+    const echo = audio.createDelay();
+    echo.delayTime.value = 0.16;
+    const echoBack = audio.createGain();
+    echoBack.gain.value = 0.28;
+    const echoDark = audio.createBiquadFilter();
+    echoDark.type = "lowpass";
+    echoDark.frequency.value = 2200;
+    const echoMix = audio.createGain();
+    echoMix.gain.value = 0.22;
+    master.connect(echo).connect(echoDark).connect(echoBack).connect(echo);
+    echoDark.connect(echoMix).connect(soft);
   }
   if (audio.state === "suspended") audio.resume();
   return audio;
@@ -83,7 +96,7 @@ const play = (fn) => (...args) => { if (!muted) fn(...args); };
 
 // ===== PÍSNIČKA „Starý farmář farmu měl, ijá ijá jó“ =====
 // Lidová písnička (Old MacDonald), volně k použití.
-// Úvodní věta má přesně 12 tónů = jeden tón na každou z 12 slepic.
+// Hraje ji jen tajná nota v ceduli.
 // Tóny (Hz): C5 = 523, D5 = 587, E5 = 659, G4 = 392, A4 = 440
 const C5 = 523, D5 = 587, E5 = 659, G4 = 392, A4 = 440;
 // [tón, délka v dobách]: Sta-rý far-már far-mu měl, i-já i-já jó
@@ -103,17 +116,32 @@ function playLine(line, start = 0, beat = 0.3) {
   return t;
 }
 
-// 🥚 Vejce do košíku: měkké „plop“, ťuk o proutí a DALŠÍ TÓN PÍSNIČKY.
-// 1. vejce dne = 1. tón, 2. vejce = 2. tón… 12. vejce dohraje větu.
-const playEggSound = play((count = 1) => {
-  const [note] = FARM_LINE[(Math.max(1, count) - 1) % FARM_LINE.length];
-  tone({ freq: 300, slide: 150, length: 0.12, volume: 0.2 });                   // plop
-  noise({ start: 0.03, length: 0.03, freq: 2400, q: 2, volume: 0.05 });         // proutí
-  songNote(note, 0.04, 2);                                                      // tón písničky
-});
+// 🥚 VEJCE: kalimba (hrací skříňka) a tóny postupně stoupají až do 12. vejce.
+// Stupnice C dur nahoru, 11. vejce je „napětí“ (H) a 12. ho krásně
+// uzavře do vysokého C s měkkým akordem pod ním. Od 13. vejce zase zespodu.
+const EGG_STEPS = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880, 988, 1047];
 
-// 🎶 Plný kurník (12. vejce): celá věta pěkně vcelku jako odměna
-const playFarmLine = play(() => playLine(FARM_LINE, 0, 0.24));
+function kalimba(freq, start = 0, volume = 0.22, length = 1.4) {
+  tone({ freq, start, length, volume, attack: 0.004 });                            // čistý tón
+  tone({ freq: freq * 2, start, length: length * 0.35, volume: volume * 0.18 });   // jas
+  tone({ freq: freq * 5.4, start, length: 0.08, volume: volume * 0.06 });          // „ťuk“ jazýčku
+}
+
+// Při rychlém ťukání (víc než ~6× za vteřinu) hrajeme kratší a tišší tóny,
+// aby se nepřekrývaly do kaše a telefon to stíhal.
+let lastEggSound = 0;
+const playEggSound = play((count = 1) => {
+  const i = (Math.max(1, count) - 1) % EGG_STEPS.length;
+  const now = performance.now();
+  const rapid = now - lastEggSound < 160;
+  lastEggSound = now;
+  if (!rapid) tone({ freq: 180, slide: 110, length: 0.09, volume: 0.07 });         // měkké dosednutí
+  kalimba(EGG_STEPS[i], 0.01, rapid ? 0.16 : 0.22, rapid ? 0.5 : 1.4);
+  if (i === EGG_STEPS.length - 1) {
+    // 12. vejce: pod vysoké C přidáme jemný akord C E G
+    [523, 659, 784].forEach((f, n) => kalimba(f, 0.12 + n * 0.07, 0.1, 2.2));
+  }
+});
 
 // ✨ Třpytka navíc (10. vejce, rekord): rychlé cinknutí nahoru
 const playSparkle = play(() => {

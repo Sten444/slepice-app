@@ -167,9 +167,13 @@ async function renderPush() {
   pushOn = !!(await reg.pushManager.getSubscription()) && Notification.permission === "granted";
   setSeg("seg-push-coop", pushOn && pushPrefs.coop ? "1" : "0");
   setSeg("seg-push-eggs", pushOn && pushPrefs.eggs ? "1" : "0");
-  setPushText(Notification.permission === "denied"
-    ? "Upozornění máš zakázaná. Povol je v nastavení telefonu u téhle appky."
-    : "Platí jen pro tenhle telefon");
+  // zakázáno: v prohlížeči poradíme ikonu na ploše, v appce z plochy nastavení telefonu
+  const deniedText = !isStandalone
+    ? "Upozornění fungují jen z ikony na ploše. Přidej si appku na plochu (níž) a otevři ji odtamtud."
+    : isIOS
+      ? "Upozornění jsou vypnutá. Zapni je v telefonu: Nastavení, Oznámení, Slepičky."
+      : "Upozornění jsou vypnutá. Podrž prst na ikoně Slepičky, Informace o aplikaci, Oznámení, zapnout.";
+  setPushText(Notification.permission === "denied" ? deniedText : "Platí jen pro tenhle telefon");
 }
 
 // klíč z textu (base64url) na bajty, tak ho chce prohlížeč

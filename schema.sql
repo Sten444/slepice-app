@@ -62,7 +62,9 @@ CREATE TABLE IF NOT EXISTS push_subs (
   p256dh TEXT NOT NULL,
   auth TEXT NOT NULL,
   who TEXT,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  coop INTEGER NOT NULL DEFAULT 1,   -- chce upozornění na kurník (1/0)
+  eggs INTEGER NOT NULL DEFAULT 1    -- chce upozornění na nová vejce (1/0)
 );
 
 -- Změny k už existující databázi (spouští se jen jednou, v konzoli D1):
@@ -72,3 +74,6 @@ CREATE TABLE IF NOT EXISTS push_subs (
 -- 2026-12-04: tabulka settings (příkaz CREATE TABLE výše)
 -- 2026-12-04: tabulka sales (příkaz CREATE TABLE výše)
 -- 2026-12-04: tabulka push_subs (příkaz CREATE TABLE výše)
+-- 2026-12-05: přepínače kurník / vejce u upozornění
+--   ALTER TABLE push_subs ADD COLUMN coop INTEGER NOT NULL DEFAULT 1;
+--   ALTER TABLE push_subs ADD COLUMN eggs INTEGER NOT NULL DEFAULT 1;

@@ -147,13 +147,17 @@ const VAPID_PUBLIC_KEY = "BOomN-z6nt1nRMfs0i9jv3XiNoagO_fg-SV7bIa2w0sWE2ls_MpmR1
 const pushSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 const isStandalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+// Co chce tenhle telefon dostávat: kurník a/nebo vejce (pamatujeme si to v telefonu i na serveru)
+const PUSH_PREFS_KEY = "slepice-upozorneni";
+let pushPrefs = JSON.parse(localStorage.getItem(PUSH_PREFS_KEY) || '{"coop":true,"eggs":true}');
 let pushOn = false;
 
 function setPushText(t) { document.getElementById("push-text").textContent = t; }
 
 async function renderPush() {
   if (!pushSupported) {
-    setSeg("seg-push", "0");
+    setSeg("seg-push-coop", "0");
+    setSeg("seg-push-eggs", "0");
     setPushText(isIOS && !isStandalone
       ? "Na iPhonu nejdřív: Sdílet, Přidat na plochu. Pak appku otevři z plochy."
       : "Tenhle prohlížeč upozornění neumí.");
@@ -161,10 +165,11 @@ async function renderPush() {
   }
   const reg = await navigator.serviceWorker.ready;
   pushOn = !!(await reg.pushManager.getSubscription()) && Notification.permission === "granted";
-  setSeg("seg-push", pushOn ? "1" : "0");
+  setSeg("seg-push-coop", pushOn && pushPrefs.coop ? "1" : "0");
+  setSeg("seg-push-eggs", pushOn && pushPrefs.eggs ? "1" : "0");
   setPushText(Notification.permission === "denied"
     ? "Upozornění máš zakázaná. Povol je v nastavení telefonu u téhle appky."
-    : "Když je po setmění kurník pořád otevřený");
+    : "Platí jen pro tenhle telefon");
 }
 
 // klíč z textu (base64url) na bajty, tak ho chce prohlížeč
@@ -177,7 +182,7 @@ async function sendPushSub(action, sub) {
   const res = await fetch("/api/push", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action, subscription: sub.toJSON(), who: profile }),
+    body: JSON.stringify({ action, subscription: sub.toJSON(), who: profile, ...pushPrefs }),
   });
   if (!res.ok) throw new Error(res.status);
   return res.json();
@@ -187,11 +192,12 @@ async function turnPushOn() {
   setPushText("Zapínám…");
   if ((await Notification.requestPermission()) !== "granted") return renderPush();
   const reg = await navigator.serviceWorker.ready;
-  const sub = (await reg.pushManager.getSubscription()) ||
+  const existing = await reg.pushManager.getSubscription();
+  const sub = existing ||
     (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC_KEY) }));
   await sendPushSub("subscribe", sub);
   await renderPush();
-  setPushText("Zapnuto. Za chvilku by mělo přijít zkušební upozornění.");
+  setPushText(existing ? "Uloženo." : "Zapnuto. Za chvilku by mělo přijít zkušební upozornění.");
 }
 
 async function turnPushOff() {
@@ -204,17 +210,36 @@ async function turnPushOff() {
   renderPush();
 }
 
-document.getElementById("seg-push").addEventListener("click", async (e) => {
-  const b = e.target.closest("button");
-  if (!b || !pushSupported) return;
+// Přepínač Kurník / Vejce: aspoň jedno zapnuté = odběr na serveru, obojí vypnuté = odhlásit
+async function changePush(kind, on) {
+  if (!pushSupported) return;
   playToggleSound();
+  // když upozornění zatím nejsou zapnutá, „Ano“ zapne jen tenhle druh
+  pushPrefs = pushOn ? { ...pushPrefs, [kind]: on } : { coop: false, eggs: false, [kind]: on };
+  localStorage.setItem(PUSH_PREFS_KEY, JSON.stringify(pushPrefs));
   try {
-    if (b.dataset.v === "1" && !pushOn) await turnPushOn();
-    if (b.dataset.v === "0" && pushOn) await turnPushOff();
+    if (pushPrefs.coop || pushPrefs.eggs) await turnPushOn();
+    else if (pushOn) await turnPushOff();
+    else renderPush();
   } catch {
     setPushText("Nepovedlo se, zkus to za chvilku.");
   }
-});
+}
+for (const kind of ["coop", "eggs"]) {
+  document.getElementById(`seg-push-${kind}`).addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b) changePush(kind, b.dataset.v === "1");
+  });
+}
+
+// Při každém spuštění tiše pošleme serveru, kdo je na tomhle telefonu a co chce dostávat
+// (kdyby si někdo změnil postavičku, ať mu nechodí upozornění na jeho vlastní vejce)
+if (pushSupported) {
+  navigator.serviceWorker.ready.then(async (reg) => {
+    const sub = await reg.pushManager.getSubscription();
+    if (sub && Notification.permission === "granted" && profile) sendPushSub("subscribe", sub).catch(() => {});
+  });
+}
 
 // Po každých čerstvých datech ze serveru: nejsou ještě úvodní otázky?
 // (settings === null znamená, že tabulka v databázi ještě není, pak se neptáme)

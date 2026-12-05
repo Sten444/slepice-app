@@ -101,9 +101,12 @@ export async function sendPush(env, sub, message) {
   return res.ok ? "ok" : "error";
 }
 
-// Pošle zprávu všem odběratelům hejna, zrušené odběry smaže
-export async function pushToAll(env, flock, message) {
-  const subs = (await env.DB.prepare("SELECT endpoint, p256dh, auth FROM push_subs WHERE flock = ?").bind(flock).all()).results;
+// Pošle zprávu odběratelům hejna, zrušené odběry smaže.
+// kind = "coop" nebo "eggs" (každý telefon si je zapíná zvlášť), skipWho = komu neposílat
+export async function pushToAll(env, flock, message, kind, skipWho = null) {
+  const subs = (await env.DB
+    .prepare(`SELECT endpoint, p256dh, auth FROM push_subs WHERE flock = ? AND ${kind === "eggs" ? "eggs" : "coop"} = 1 AND (who IS NULL OR ? IS NULL OR who <> ?)`)
+    .bind(flock, skipWho, skipWho).all()).results;
   let sent = 0;
   for (const s of subs) {
     const sub = { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } };
@@ -159,9 +162,54 @@ export async function checkCoopAtNight(env, flock) {
     title: "Kurník je pořád otevřený!",
     body: "Je po setmění. Zavři holky, ať je nesežere liška.",
     tag: "kurnik",
-  });
+  }, "coop");
   await env.DB
     .prepare("INSERT INTO settings (flock, key, value) VALUES (?, 'fox-notified', ?) ON CONFLICT (flock, key) DO UPDATE SET value = excluded.value")
     .bind(flock, today).run();
+  return `odesláno ${sent}`;
+}
+
+// ===== SOUHRN VAJEC (každou minutu) =====
+// Někdo nasbírá vejce a naťuká je do košíku. Čekáme, až 30 vteřin nikdo nic nepřidá,
+// a pak pošleme jedno upozornění: „Monča přidala 5 vajec“, v kolik a kolik je dnes celkem.
+// Kam jsme došli, si pamatujeme v settings jako „eggs-notified-id“ (id posledního řádku v eggs).
+const NAMES = { monca: ["Monča", "přidala"], emilka: ["Emilka", "přidala"], dan: ["Dan", "přidal"] };
+const eggWord = (n) => (n === 1 ? "vejce" : n < 5 ? "vejce" : "vajec");
+const pragueClock = (utc) => new Date(utc.replace(" ", "T") + "Z")
+  .toLocaleTimeString("cs-CZ", { timeZone: "Europe/Prague", hour: "numeric", minute: "2-digit" });
+
+export async function notifyNewEggs(env, flock) {
+  const row = await env.DB.prepare("SELECT value FROM settings WHERE flock = ? AND key = 'eggs-notified-id'").bind(flock).first();
+  const saveLast = (id) => env.DB
+    .prepare("INSERT INTO settings (flock, key, value) VALUES (?, 'eggs-notified-id', ?) ON CONFLICT (flock, key) DO UPDATE SET value = excluded.value")
+    .bind(flock, String(id)).run();
+  const top = await env.DB.prepare("SELECT MAX(id) AS id FROM eggs").first();
+  // úplně poprvé: staré zápisy neohlašujeme, jen si poznamenáme, kde začít
+  if (!row) { await saveLast(top?.id || 0); return "start"; }
+  const lastId = Number(row.value);
+
+  // ještě někdo ťuká? (poslední zápis je mladší než 30 vteřin) → počkáme na příští minutu
+  const fresh = await env.DB
+    .prepare("SELECT COUNT(*) AS n FROM eggs WHERE id > ? AND created_at > datetime('now', '-30 seconds')")
+    .bind(lastId).first();
+  if (fresh.n > 0) return "čekám";
+
+  // kdo kolik přidal (po odečtení „Ups“) a kdy naposledy
+  const groups = (await env.DB
+    .prepare("SELECT who, day, SUM(delta) AS n, MAX(created_at) AS at, MAX(id) AS maxId FROM eggs WHERE id > ? GROUP BY who, day")
+    .bind(lastId).all()).results;
+  if (!groups.length) return "nic";
+  await saveLast(Math.max(...groups.map((g) => g.maxId)));   // nejdřív zapsat, ať nikdy nepošleme dvakrát
+
+  let sent = 0;
+  for (const g of groups.filter((x) => x.n > 0)) {
+    const total = (await env.DB.prepare("SELECT COALESCE(SUM(delta), 0) AS n FROM eggs WHERE day = ?").bind(g.day).first()).n;
+    const [name, verb] = NAMES[g.who] || ["Někdo", "přidal"];
+    sent += await pushToAll(env, flock, {
+      title: `${name} ${verb} ${g.n} ${eggWord(g.n)}`,
+      body: `V ${pragueClock(g.at)}. ${g.day === pragueDay() ? "Dnes" : "Ten den"} v košíku celkem ${total} ${eggWord(total)}.`,
+      tag: "vejce",
+    }, "eggs", g.who);
+  }
   return `odesláno ${sent}`;
 }

@@ -959,3 +959,8 @@ body.night .walker { display: none; }  /* v noci spí v kurníku */
 }
 .install-other { font-size: 16px; }
 #install-open { width: 100%; }
+
+/* Upozornění: dva řádky s přepínačem Ano | Ne */
+.push-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+.push-line span { font-weight: 600; font-size: 15px; line-height: 1.2; }
+.push-line .seg { flex: none; width: 124px; }
